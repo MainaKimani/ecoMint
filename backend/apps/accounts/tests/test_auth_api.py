@@ -208,3 +208,15 @@ def test_weak_new_password_is_refused(api, minter, request_reset):
     )
     assert response.status_code == 400
     assert "new_password" in response.data["error"]["fields"]
+
+
+def test_password_reset_is_audited(api, minter, request_reset):
+    from apps.audit.models import AuditLog
+
+    request_reset()
+    api.post(
+        "/api/v1/auth/password-reset/confirm",
+        {**reset_link_parts(), "new_password": "brand-new-pass-456"},
+    )
+    entry = AuditLog.objects.get(action="account.password_reset")
+    assert entry.actor == minter and entry.object_id == str(minter.pk)

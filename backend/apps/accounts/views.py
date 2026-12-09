@@ -10,6 +10,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.audit import services as audit
 from config.api import ApiError
 
 from . import serializers, tokens
@@ -115,8 +116,10 @@ class PasswordResetConfirmView(APIView):
         ):
             raise ApiError("reset_link_invalid", "This reset link has expired or was used.")
         serializers.validate_new_password(data.validated_data["new_password"], user)
-        user.set_password(data.validated_data["new_password"])
-        user.save(update_fields=["password"])  # also ends every existing session
+        with transaction.atomic():
+            user.set_password(data.validated_data["new_password"])
+            user.save(update_fields=["password"])  # also ends every existing session
+            audit.record("account.password_reset", user, actor=user, request=request)
         return Response(status=status.HTTP_204_NO_CONTENT)
 
 
