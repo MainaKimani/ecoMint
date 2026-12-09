@@ -37,7 +37,6 @@ INSTALLED_APPS = [
     "drf_spectacular",
     "django_otp",
     "django_otp.plugins.otp_totp",
-    "django_otp.plugins.otp_static",
     "apps.accounts",
     "apps.audit",
     "apps.catalogue",
@@ -147,6 +146,12 @@ REFRESH_COOKIE_SECURE = True
 # Password reset links: one-time, valid for one hour.
 PASSWORD_RESET_TIMEOUT = 60 * 60
 PASSWORD_RESET_URL = env("PASSWORD_RESET_URL", "http://localhost:4200/reset-password")
+INVITE_URL = env("INVITE_URL", "http://localhost:4200/accept-invite")
+INVITE_LIFETIME = timedelta(hours=72)
+
+# Two-factor sign-in (TOTP). The sign-in challenge between password and code lasts 5 minutes.
+OTP_TOTP_ISSUER = "EcoMint"
+TWO_FACTOR_CHALLENGE_SECONDS = 5 * 60
 
 EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
 EMAIL_HOST = env("EMAIL_HOST", "localhost")

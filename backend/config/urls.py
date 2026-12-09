@@ -1,7 +1,11 @@
 from django.contrib import admin
 from django.urls import include, path
+from django_otp.admin import OTPAdminSite
 
 from .health import healthz
+
+# The developer-only Django admin asks for a TOTP code as well as a password.
+admin.site.__class__ = OTPAdminSite
 
 urlpatterns = [
     path("healthz", healthz),

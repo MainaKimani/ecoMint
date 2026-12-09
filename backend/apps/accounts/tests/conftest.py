@@ -1,5 +1,6 @@
 import pytest
 
+from apps.accounts import tokens
 from apps.accounts.models import AdminProfile, HubAgentProfile, User
 from apps.hubs.models import Hub
 
@@ -44,3 +45,9 @@ SIGNED_IN = (
     "admin_finance",
     "admin_super",
 )
+
+
+def access_token(user: User):
+    """An access token as a real sign-in would issue it, with the two-factor mark for
+    accounts that need it."""
+    return tokens.issue(user, tokens.MOBILE, two_factor=user.requires_two_factor).access_token

@@ -3,7 +3,7 @@ from django.core.exceptions import ValidationError as DjangoValidationError
 from rest_framework import serializers
 
 from . import tokens
-from .models import User
+from .models import Invite, User
 
 
 class SignInSerializer(serializers.Serializer):
@@ -44,3 +44,63 @@ def validate_new_password(password: str, user: User) -> None:
         password_validation.validate_password(password, user)
     except DjangoValidationError as exc:
         raise serializers.ValidationError({"new_password": list(exc.messages)}) from exc
+
+
+class ChallengeSerializer(serializers.Serializer):
+    challenge = serializers.CharField()
+
+
+class ChallengeCodeSerializer(ChallengeSerializer):
+    code = serializers.CharField(max_length=32)
+    client = serializers.ChoiceField(choices=tokens.CLIENTS)
+
+
+class TwoFactorSetupSerializer(serializers.Serializer):
+    otpauth_uri = serializers.CharField()
+
+
+class InviteTokenSerializer(serializers.Serializer):
+    token = serializers.CharField()
+
+
+class InviteAcceptSerializer(InviteTokenSerializer):
+    password = serializers.CharField(trim_whitespace=False)
+
+
+class InviteSerializer(serializers.ModelSerializer):
+    hub_name = serializers.CharField(source="hub.name", default=None, read_only=True)
+
+    class Meta:
+        model = Invite
+        fields = [
+            "id",
+            "email",
+            "name",
+            "role",
+            "admin_role",
+            "hub",
+            "hub_name",
+            "is_lead",
+            "expires_at",
+        ]
+        read_only_fields = fields
+
+
+class InviteCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Invite
+        fields = ["email", "name", "role", "admin_role", "hub", "is_lead"]
+        extra_kwargs = {"admin_role": {"required": False}, "hub": {"required": False}}
+
+    def validate(self, attrs):
+        if attrs["role"] == Invite.Role.ADMIN:
+            if not attrs.get("admin_role"):
+                raise serializers.ValidationError({"admin_role": "Required for an admin."})
+            if attrs.get("hub") or attrs.get("is_lead"):
+                raise serializers.ValidationError({"hub": "Admins don't belong to a hub."})
+        else:
+            if not attrs.get("hub"):
+                raise serializers.ValidationError({"hub": "Required for a hub agent."})
+            if attrs.get("admin_role"):
+                raise serializers.ValidationError({"admin_role": "Only for admins."})
+        return attrs

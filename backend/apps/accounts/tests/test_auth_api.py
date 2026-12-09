@@ -86,12 +86,13 @@ def test_endpoints_are_closed_without_a_token(api):
     assert response.data["error"]["code"] == "not_authenticated"
 
 
-def test_admin_cannot_sign_in_until_two_factor_exists(api):
+def test_admin_password_step_returns_a_challenge_not_tokens(api):
     admin = User.objects.create_user("ops@example.com", PASSWORD, name="Ops", role="admin")
     AdminProfile.objects.create(user=admin, admin_role="ops")
     response = sign_in(api, email="ops@example.com", client="console")
-    assert response.status_code == 403
-    assert response.data["error"]["code"] == "two_factor_required"
+    assert response.status_code == 200
+    assert response.data["two_factor"] == "setup"
+    assert "access" not in response.data and "ecomint_refresh" not in response.cookies
 
 
 def test_refresh_rotates_and_the_old_token_stops_working(api, minter):

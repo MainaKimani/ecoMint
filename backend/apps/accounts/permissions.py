@@ -12,6 +12,7 @@ endpoint is added without saying who may call it.
 
 from rest_framework.permissions import BasePermission
 
+from .claims import TWO_FACTOR_CLAIM
 from .models import AdminProfile, User
 
 
@@ -19,11 +20,22 @@ def _signed_in(request) -> bool:
     return bool(request.user and request.user.is_authenticated)
 
 
+def _passed_two_factor(request) -> bool:
+    token = getattr(request, "auth", None)
+    return bool(token is not None and hasattr(token, "get") and token.get(TWO_FACTOR_CLAIM))
+
+
 class ActiveAccount(BasePermission):
-    """Signed in with status `active`. Pending riders fail this check."""
+    """Signed in with status `active`. Pending riders fail this check.
+
+    Admins and Hub Leads also need a token from a two-factor sign-in. This covers a Hub
+    Agent promoted to lead while holding a token from a password-only sign-in.
+    """
 
     def has_permission(self, request, view):
-        return _signed_in(request) and request.user.status == User.Status.ACTIVE
+        if not (_signed_in(request) and request.user.status == User.Status.ACTIVE):
+            return False
+        return not request.user.requires_two_factor or _passed_two_factor(request)
 
 
 class _HasRole(ActiveAccount):

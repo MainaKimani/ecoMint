@@ -18,6 +18,7 @@ from rest_framework_simplejwt.utils import get_md5_hash_password
 
 from config.api import ApiError
 
+from .claims import TWO_FACTOR_CLAIM
 from .models import User
 
 MOBILE = "mobile"
@@ -34,10 +35,14 @@ def _apply_lifetime(refresh: RefreshToken) -> None:
         refresh.set_exp()
 
 
-def issue(user: User, client: str) -> RefreshToken:
+def issue(user: User, client: str, *, two_factor: bool = False) -> RefreshToken:
+    """two_factor=True only after a TOTP or recovery code was checked (accounts.two_factor).
+    The claim is copied to every access token and kept through rotation."""
     refresh = RefreshToken.for_user(user)
     refresh[CLIENT_CLAIM] = client
     refresh["role"] = user.role
+    if two_factor:
+        refresh[TWO_FACTOR_CLAIM] = True
     _apply_lifetime(refresh)
     return refresh
 

@@ -4,7 +4,7 @@ from rest_framework.test import APIRequestFactory
 from apps.accounts import permissions as p
 from apps.accounts.models import AdminProfile
 
-from .conftest import SIGNED_IN
+from .conftest import SIGNED_IN, access_token
 
 pytestmark = pytest.mark.django_db
 
@@ -24,9 +24,10 @@ CHECKS = {
 }
 
 
-def allowed(check, user) -> bool:
+def allowed(check, user, *, two_factor_token=True) -> bool:
     request = APIRequestFactory().get("/")
     request.user = user
+    request.auth = access_token(user) if two_factor_token and user.is_authenticated else None
     return check().has_permission(request, view=None)
 
 
@@ -48,3 +49,19 @@ def test_suspended_accounts_fail_every_check(make_account):
     user = make_account("admin_super")
     user.status = "suspended"
     assert not any(allowed(check, user) for check, _ in CHECKS.values())
+
+
+@pytest.mark.parametrize("kind", ["admin_super", "admin_ops", "hub_lead"])
+def test_admins_and_hub_leads_need_a_two_factor_token(kind, make_account):
+    from apps.accounts import tokens
+
+    user = make_account(kind)
+    request = APIRequestFactory().get("/")
+    request.user = user
+    request.auth = tokens.issue(user, tokens.MOBILE).access_token  # password-only sign-in
+    assert not p.ActiveAccount().has_permission(request, view=None)
+
+
+def test_plain_hub_agents_and_minters_need_no_two_factor_token(make_account):
+    for kind in ("hub_agent", "minter"):
+        assert allowed(p.ActiveAccount, make_account(kind), two_factor_token=False)

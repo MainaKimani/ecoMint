@@ -12,7 +12,7 @@ import pytest
 from django.urls import URLPattern, URLResolver, get_resolver
 from rest_framework.test import APIClient
 
-from .conftest import SIGNED_IN
+from .conftest import SIGNED_IN, access_token
 
 pytestmark = pytest.mark.django_db
 
@@ -25,7 +25,15 @@ ACCESS = {
     ("POST", "/api/v1/auth/logout"): PUBLIC,
     ("POST", "/api/v1/auth/password-reset"): PUBLIC,
     ("POST", "/api/v1/auth/password-reset/confirm"): PUBLIC,
+    ("POST", "/api/v1/auth/two-factor/setup"): PUBLIC,
+    ("POST", "/api/v1/auth/two-factor/setup/confirm"): PUBLIC,
+    ("POST", "/api/v1/auth/two-factor/verify"): PUBLIC,
+    ("POST", "/api/v1/auth/invites/lookup"): PUBLIC,
+    ("POST", "/api/v1/auth/invites/accept"): PUBLIC,
     ("GET", "/api/v1/me"): EVERYONE_SIGNED_IN,
+    # Ops and Super; inviting an Admin is further limited to Super (tested in test_invites).
+    ("POST", "/api/v1/admin/invites"): frozenset({"admin_ops", "admin_super"}),
+    ("DELETE", "/api/v1/admin/invites/<invite_id>"): frozenset({"admin_ops", "admin_super"}),
 }
 
 METHODS = ("get", "post", "put", "patch", "delete")
@@ -70,8 +78,9 @@ def test_anonymous_callers_are_refused(method, path):
 @pytest.mark.parametrize("kind", SIGNED_IN)
 @pytest.mark.parametrize("method,path", sorted(k for k, v in ACCESS.items() if v != PUBLIC))
 def test_each_caller_is_allowed_or_refused_as_listed(method, path, kind, make_account):
+    user = make_account(kind)
     client = APIClient()
-    client.force_authenticate(make_account(kind))
+    client.force_authenticate(user, token=access_token(user))
     status = _call(client, method, path).status_code
     if kind in ACCESS[(method, path)]:
         assert status not in (401, 403), f"{kind} should reach {method} {path}"

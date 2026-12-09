@@ -24,3 +24,22 @@ def send_password_reset_email(user_id: int) -> None:
         None,
         [user.email],
     )
+
+
+@shared_task(autoretry_for=(OSError,), retry_backoff=True, max_retries=5)
+def send_invite_email(invite_id: int, token: str) -> None:
+    from .models import Invite
+
+    invite = Invite.objects.select_related("hub").filter(pk=invite_id).first()
+    if invite is None or not invite.is_open:
+        return
+    where = f" at {invite.hub.name}" if invite.hub else ""
+    role = "Hub Lead" if invite.is_lead else invite.get_role_display()
+    send_mail(
+        "You're invited to EcoMint",
+        f"Hi {invite.name},\n\nYou've been invited to EcoMint as {role}{where}.\n"
+        f"Use this link within 72 hours to set your password:\n"
+        f"{settings.INVITE_URL}?token={token}\n",
+        None,
+        [invite.email],
+    )

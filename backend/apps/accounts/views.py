@@ -13,9 +13,10 @@ from rest_framework.views import APIView
 from apps.audit import services as audit
 from config.api import ApiError
 
-from . import serializers, tokens
-from .models import User, normalize_email
-from .tasks import send_password_reset_email
+from . import invites, serializers, tokens, two_factor
+from .models import AdminProfile, Invite, User, normalize_email
+from .permissions import IsAdmin
+from .tasks import send_invite_email, send_password_reset_email
 
 
 def _token_response(refresh, client: str, status_code=status.HTTP_200_OK) -> Response:
@@ -43,9 +44,10 @@ class SignInView(APIView):
             # Same answer for unknown email, wrong password and suspended account.
             raise ApiError("invalid_credentials", "Email or password is incorrect.", 401)
         if user.requires_two_factor:
-            # The second step (TOTP code) is not built yet, so these accounts can't sign in
-            # through the API until it is. Refusing is safer than skipping the check.
-            raise ApiError("two_factor_required", "This account needs two-factor sign-in.", 403)
+            # No tokens yet: the client continues with the challenge at two-factor/verify,
+            # or two-factor/setup when the account has no authenticator yet.
+            step = "verify" if two_factor.has_authenticator(user) else "setup"
+            return Response({"two_factor": step, "challenge": two_factor.make_challenge(user)})
         return _token_response(
             tokens.issue(user, data.validated_data["client"]), data.validated_data["client"]
         )
@@ -139,3 +141,113 @@ class MeView(APIView):
     @extend_schema(responses=serializers.MeSerializer)
     def get(self, request):
         return Response(serializers.MeSerializer(request.user).data)
+
+
+class TwoFactorSetupView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        request=serializers.ChallengeSerializer, responses=serializers.TwoFactorSetupSerializer
+    )
+    def post(self, request):
+        data = serializers.ChallengeSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user = two_factor.read_challenge(data.validated_data["challenge"])
+        device = two_factor.start_setup(user)
+        # The secret is shown once, as a QR code, for the authenticator app to scan.
+        return Response({"otpauth_uri": device.config_url})
+
+
+class TwoFactorSetupConfirmView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        request=serializers.ChallengeCodeSerializer, responses=serializers.TokenPairSerializer
+    )
+    def post(self, request):
+        data = serializers.ChallengeCodeSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user = two_factor.read_challenge(data.validated_data["challenge"])
+        codes = two_factor.confirm_setup(user, data.validated_data["code"])
+        audit.record("account.two_factor_enabled", user, actor=user, request=request)
+        client = data.validated_data["client"]
+        response = _token_response(tokens.issue(user, client, two_factor=True), client)
+        response.data["recovery_codes"] = codes  # shown once; only hashes are stored
+        return response
+
+
+class TwoFactorVerifyView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        request=serializers.ChallengeCodeSerializer, responses=serializers.TokenPairSerializer
+    )
+    def post(self, request):
+        data = serializers.ChallengeCodeSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user = two_factor.read_challenge(data.validated_data["challenge"])
+        two_factor.verify(user, data.validated_data["code"])
+        client = data.validated_data["client"]
+        return _token_response(tokens.issue(user, client, two_factor=True), client)
+
+
+class InviteLookupView(APIView):
+    """Shows who the invite is for before they choose a password."""
+
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(
+        request=serializers.InviteTokenSerializer, responses=serializers.InviteSerializer
+    )
+    def post(self, request):
+        data = serializers.InviteTokenSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        invite = invites.find_open(data.validated_data["token"])
+        return Response(serializers.InviteSerializer(invite).data)
+
+
+class InviteAcceptView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=serializers.InviteAcceptSerializer, responses={201: None})
+    def post(self, request):
+        data = serializers.InviteAcceptSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        invite = invites.find_open(data.validated_data["token"])
+        serializers.validate_new_password(
+            data.validated_data["password"], User(email=invite.email, name=invite.name)
+        )
+        invites.accept(data.validated_data["token"], data.validated_data["password"], request)
+        # They sign in next; Admins and Hub Leads are then taken through two-factor setup.
+        return Response(status=status.HTTP_201_CREATED)
+
+
+class AdminInviteListView(APIView):
+    permission_classes = [IsAdmin(AdminProfile.AdminRole.OPS)]
+
+    @extend_schema(
+        request=serializers.InviteCreateSerializer, responses={201: serializers.InviteSerializer}
+    )
+    def post(self, request):
+        data = serializers.InviteCreateSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        invite, token = invites.create(request.user, request, **data.validated_data)
+        transaction.on_commit(lambda: send_invite_email.delay(invite.pk, token))
+        return Response(serializers.InviteSerializer(invite).data, status=status.HTTP_201_CREATED)
+
+
+class AdminInviteDetailView(APIView):
+    permission_classes = [IsAdmin(AdminProfile.AdminRole.OPS)]
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, invite_id: int):
+        invite = Invite.objects.filter(pk=invite_id).first()
+        if invite is None:
+            raise ApiError("not_found", "Invite not found.", 404)
+        invites.revoke(invite, request.user, request)
+        return Response(status=status.HTTP_204_NO_CONTENT)

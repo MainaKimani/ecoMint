@@ -121,3 +121,61 @@ class HubAgentProfile(models.Model):
 
     def __str__(self):
         return f"{self.user} @ {self.hub}"
+
+
+class Invite(models.Model):
+    """A one-time link that lets a Hub Agent or Admin set up their account.
+
+    Only a SHA-256 hash of the link's token is stored; the token itself is only in the email.
+    """
+
+    class Role(models.TextChoices):
+        HUB_AGENT = "hub_agent"
+        ADMIN = "admin"
+
+    email = models.EmailField()
+    name = models.CharField(max_length=150)
+    role = models.CharField(max_length=16, choices=Role.choices)
+    admin_role = models.CharField(max_length=8, choices=AdminProfile.AdminRole.choices, blank=True)
+    hub = models.ForeignKey("hubs.Hub", on_delete=models.PROTECT, null=True, blank=True)
+    is_lead = models.BooleanField(default=False)
+    token_hash = models.CharField(max_length=64, unique=True)
+    created_by = models.ForeignKey(User, on_delete=models.PROTECT, related_name="+")
+    created_at = models.DateTimeField(default=timezone.now)
+    expires_at = models.DateTimeField()
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(role="admin", hub__isnull=True, is_lead=False)
+                    & ~models.Q(admin_role="")
+                )
+                | models.Q(role="hub_agent", hub__isnull=False, admin_role=""),
+                name="invite_role_fields_match",
+            ),
+        ]
+
+    def __str__(self):
+        return f"Invite {self.email} ({self.role})"
+
+    @property
+    def is_open(self):
+        return (
+            self.accepted_at is None
+            and self.revoked_at is None
+            and self.expires_at > timezone.now()
+        )
+
+
+class RecoveryCode(models.Model):
+    """One-time codes for signing in when the authenticator phone is lost. Stored hashed."""
+
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name="recovery_codes")
+    code_hash = models.CharField(max_length=64)
+    used_at = models.DateTimeField(null=True, blank=True)
+
+    def __str__(self):
+        return f"Recovery code for {self.user}"
