@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.venv/
+.env
+*.env
+!*.env.example
+backend/staticfiles/
+node_modules/
+dist/
+.angular/
+mobile/build/
+mobile/.dart_tool/
+.idea/
+.vscode/
+celerybeat-schedule*
