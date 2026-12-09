@@ -1,0 +1,134 @@
+from django.conf import settings
+from django.contrib.auth import authenticate
+from django.contrib.auth.tokens import default_token_generator
+from django.db import transaction
+from django.utils.encoding import force_str
+from django.utils.http import urlsafe_base64_decode
+from drf_spectacular.utils import extend_schema
+from rest_framework import status
+from rest_framework.permissions import AllowAny
+from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from config.api import ApiError
+
+from . import serializers, tokens
+from .models import User, normalize_email
+from .tasks import send_password_reset_email
+
+
+def _token_response(refresh, client: str, status_code=status.HTTP_200_OK) -> Response:
+    body = {"access": str(refresh.access_token)}
+    if client == tokens.CONSOLE:
+        response = Response(body, status=status_code)
+        tokens.set_refresh_cookie(response, refresh)
+        return response
+    body["refresh"] = str(refresh)
+    return Response(body, status=status_code)
+
+
+class SignInView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=serializers.SignInSerializer, responses=serializers.TokenPairSerializer)
+    def post(self, request):
+        data = serializers.SignInSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user = authenticate(
+            request, username=data.validated_data["email"], password=data.validated_data["password"]
+        )
+        if user is None:
+            # Same answer for unknown email, wrong password and suspended account.
+            raise ApiError("invalid_credentials", "Email or password is incorrect.", 401)
+        if user.requires_two_factor:
+            # The second step (TOTP code) is not built yet, so these accounts can't sign in
+            # through the API until it is. Refusing is safer than skipping the check.
+            raise ApiError("two_factor_required", "This account needs two-factor sign-in.", 403)
+        return _token_response(
+            tokens.issue(user, data.validated_data["client"]), data.validated_data["client"]
+        )
+
+
+class RefreshView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=serializers.RefreshSerializer, responses=serializers.TokenPairSerializer)
+    def post(self, request):
+        data = serializers.RefreshSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        raw = data.validated_data.get("refresh") or request.COOKIES.get(
+            settings.REFRESH_COOKIE_NAME
+        )
+        if not raw:
+            raise ApiError("token_invalid", "Your session has ended. Please sign in again.", 401)
+        refresh = tokens.rotate(raw)
+        return _token_response(refresh, refresh.get(tokens.CLIENT_CLAIM, tokens.MOBILE))
+
+
+class LogoutView(APIView):
+    permission_classes = [AllowAny]  # works even after the access token has expired
+    authentication_classes = []
+
+    @extend_schema(request=serializers.RefreshSerializer, responses={204: None})
+    def post(self, request):
+        data = serializers.RefreshSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        raw = data.validated_data.get("refresh") or request.COOKIES.get(
+            settings.REFRESH_COOKIE_NAME
+        )
+        if raw:
+            tokens.revoke(raw)
+        response = Response(status=status.HTTP_204_NO_CONTENT)
+        tokens.clear_refresh_cookie(response)
+        return response
+
+
+class PasswordResetRequestView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=serializers.PasswordResetRequestSerializer, responses={202: None})
+    def post(self, request):
+        data = serializers.PasswordResetRequestSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        email = normalize_email(data.validated_data["email"])
+        user = User.objects.filter(email=email).first()
+        if user is not None and user.is_active:
+            transaction.on_commit(lambda: send_password_reset_email.delay(user.pk))
+        # Same answer whether or not the account exists, so emails can't be probed.
+        return Response(status=status.HTTP_202_ACCEPTED)
+
+
+class PasswordResetConfirmView(APIView):
+    permission_classes = [AllowAny]
+    authentication_classes = []
+
+    @extend_schema(request=serializers.PasswordResetConfirmSerializer, responses={204: None})
+    def post(self, request):
+        data = serializers.PasswordResetConfirmSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        user = _user_from_uid(data.validated_data["uid"])
+        if user is None or not default_token_generator.check_token(
+            user, data.validated_data["token"]
+        ):
+            raise ApiError("reset_link_invalid", "This reset link has expired or was used.")
+        serializers.validate_new_password(data.validated_data["new_password"], user)
+        user.set_password(data.validated_data["new_password"])
+        user.save(update_fields=["password"])  # also ends every existing session
+        return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+def _user_from_uid(uid: str) -> User | None:
+    try:
+        pk = int(force_str(urlsafe_base64_decode(uid)))
+    except (TypeError, ValueError, OverflowError):
+        return None
+    return User.objects.filter(pk=pk).first()
+
+
+class MeView(APIView):
+    @extend_schema(responses=serializers.MeSerializer)
+    def get(self, request):
+        return Response(serializers.MeSerializer(request.user).data)

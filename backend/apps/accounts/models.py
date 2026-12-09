@@ -85,6 +85,13 @@ class User(AbstractBaseUser, PermissionsMixin):
         # Pending riders can sign in, but only reach their application screens.
         return self.status in (self.Status.ACTIVE, self.Status.PENDING_APPROVAL)
 
+    @property
+    def requires_two_factor(self):
+        if self.role == self.Role.ADMIN:
+            return True
+        profile = getattr(self, "hub_profile", None) if self.role == self.Role.HUB_AGENT else None
+        return bool(profile and profile.is_lead)
+
     def save(self, *args, **kwargs):
         self.email = normalize_email(self.email)
         if self.pk:

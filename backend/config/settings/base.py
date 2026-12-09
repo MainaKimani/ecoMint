@@ -124,14 +124,33 @@ REST_FRAMEWORK = {
         "rest_framework.permissions.IsAuthenticated",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+    "EXCEPTION_HANDLER": "config.api.exception_handler",
 }
 
 SIMPLE_JWT = {
     "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
-    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=30),  # mobile; the console gets 12 h (accounts.tokens)
     "ROTATE_REFRESH_TOKENS": True,
     "BLACKLIST_AFTER_ROTATION": True,
+    "UPDATE_LAST_LOGIN": True,
+    # Tokens carry a hash of the password hash, so changing the password ends every session.
+    "CHECK_REVOKE_TOKEN": True,
 }
+CONSOLE_REFRESH_LIFETIME = timedelta(hours=12)
+REFRESH_COOKIE_NAME = "ecomint_refresh"
+REFRESH_COOKIE_SECURE = True
+
+# Password reset links: one-time, valid for one hour.
+PASSWORD_RESET_TIMEOUT = 60 * 60
+PASSWORD_RESET_URL = env("PASSWORD_RESET_URL", "http://localhost:4200/reset-password")
+
+EMAIL_BACKEND = env("EMAIL_BACKEND", "django.core.mail.backends.smtp.EmailBackend")
+EMAIL_HOST = env("EMAIL_HOST", "localhost")
+EMAIL_PORT = int(env("EMAIL_PORT", "587"))
+EMAIL_HOST_USER = env("EMAIL_HOST_USER", "")
+EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
+EMAIL_USE_TLS = env("EMAIL_USE_TLS", "true") == "true"
+DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "EcoMint <no-reply@localhost>")
 
 SPECTACULAR_SETTINGS = {
     "TITLE": "EcoMint API",
