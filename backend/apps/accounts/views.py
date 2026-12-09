@@ -35,7 +35,9 @@ class SignInView(APIView):
     permission_classes = [AllowAny]
     authentication_classes = []
 
-    @extend_schema(request=serializers.SignInSerializer, responses=serializers.TokenPairSerializer)
+    @extend_schema(
+        request=serializers.SignInSerializer, responses=serializers.SignInResponseSerializer
+    )
     def post(self, request):
         ratelimit.consume(ratelimit.SIGN_IN_IP, client_ip(request))
         data = serializers.SignInSerializer(data=request.data)
@@ -180,7 +182,8 @@ class TwoFactorSetupConfirmView(APIView):
     authentication_classes = []
 
     @extend_schema(
-        request=serializers.ChallengeCodeSerializer, responses=serializers.TokenPairSerializer
+        request=serializers.ChallengeCodeSerializer,
+        responses=serializers.TwoFactorSetupConfirmResponseSerializer,
     )
     def post(self, request):
         ratelimit.consume(ratelimit.CODE_CHECK_IP, client_ip(request))

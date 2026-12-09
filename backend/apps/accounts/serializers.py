@@ -32,6 +32,25 @@ class TokenPairSerializer(serializers.Serializer):
     refresh = serializers.CharField(required=False, help_text="Mobile only")
 
 
+class SignInResponseSerializer(serializers.Serializer):
+    """Either tokens, or (Admins and Hub Leads) a challenge for the two-factor step."""
+
+    access = serializers.CharField(required=False)
+    refresh = serializers.CharField(required=False, help_text="Mobile only")
+    two_factor = serializers.ChoiceField(
+        choices=["verify", "setup"],
+        required=False,
+        help_text="Present instead of tokens: continue at two-factor/verify or /setup.",
+    )
+    challenge = serializers.CharField(required=False, help_text="Valid for 5 minutes")
+
+
+class TwoFactorSetupConfirmResponseSerializer(TokenPairSerializer):
+    recovery_codes = serializers.ListField(
+        child=serializers.CharField(), help_text="Shown once; only their hashes are stored."
+    )
+
+
 class MeSerializer(serializers.ModelSerializer):
     class Meta:
         model = User

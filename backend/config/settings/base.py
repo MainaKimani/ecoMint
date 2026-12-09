@@ -169,10 +169,19 @@ EMAIL_HOST_PASSWORD = env("EMAIL_HOST_PASSWORD", "")
 EMAIL_USE_TLS = env("EMAIL_USE_TLS", "true") == "true"
 DEFAULT_FROM_EMAIL = env("DEFAULT_FROM_EMAIL", "EcoMint <no-reply@localhost>")
 
+# The schema is written to api/openapi.yaml (`make schema`) and the app and console
+# clients are generated from that file.
 SPECTACULAR_SETTINGS = {
     "TITLE": "EcoMint API",
     "VERSION": "1.0.0",
     "SERVE_INCLUDE_SCHEMA": False,
+    # Separate request and response models give generated clients accurate types.
+    "COMPONENT_SPLIT_REQUEST": True,
+    "ENUM_NAME_OVERRIDES": {
+        "UserRoleEnum": "apps.accounts.models.User.Role",
+        "InviteRoleEnum": "apps.accounts.models.Invite.Role",
+        "AdminRoleEnum": "apps.accounts.models.AdminProfile.AdminRole",
+    },
 }
 
 CELERY_BROKER_URL = REDIS_URL

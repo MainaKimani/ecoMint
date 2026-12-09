@@ -1,0 +1,626 @@
+openapi: 3.0.3
+info:
+  title: EcoMint API
+  version: 1.0.0
+paths:
+  /api/v1/admin/invites:
+    post:
+      operationId: admin_invites_create
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InviteCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InviteCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invite'
+          description: ''
+  /api/v1/admin/invites/{invite_id}:
+    delete:
+      operationId: admin_invites_destroy
+      parameters:
+      - in: path
+        name: invite_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/invites/accept:
+    post:
+      operationId: auth_invites_accept_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteAcceptRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InviteAcceptRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InviteAcceptRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
+          description: No response body
+  /api/v1/auth/invites/lookup:
+    post:
+      operationId: auth_invites_lookup_create
+      description: Shows who the invite is for before they choose a password.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteTokenRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/InviteTokenRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/InviteTokenRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invite'
+          description: ''
+  /api/v1/auth/logout:
+    post:
+      operationId: auth_logout_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/password-reset:
+    post:
+      operationId: auth_password_reset_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetRequestRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '202':
+          description: No response body
+  /api/v1/auth/password-reset/confirm:
+    post:
+      operationId: auth_password_reset_confirm_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PasswordResetConfirmRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '204':
+          description: No response body
+  /api/v1/auth/refresh:
+    post:
+      operationId: auth_refresh_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+          description: ''
+  /api/v1/auth/sign-in:
+    post:
+      operationId: auth_sign_in_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/SignInRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SignInResponse'
+          description: ''
+  /api/v1/auth/two-factor/setup:
+    post:
+      operationId: auth_two_factor_setup_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChallengeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChallengeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChallengeRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TwoFactorSetup'
+          description: ''
+  /api/v1/auth/two-factor/setup/confirm:
+    post:
+      operationId: auth_two_factor_setup_confirm_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChallengeCodeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChallengeCodeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChallengeCodeRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TwoFactorSetupConfirmResponse'
+          description: ''
+  /api/v1/auth/two-factor/verify:
+    post:
+      operationId: auth_two_factor_verify_create
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChallengeCodeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ChallengeCodeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ChallengeCodeRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+          description: ''
+  /api/v1/me:
+    get:
+      operationId: me_retrieve
+      tags:
+      - me
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+          description: ''
+components:
+  schemas:
+    AdminRoleEnum:
+      enum:
+      - ops
+      - finance
+      - super
+      type: string
+      description: |-
+        * `ops` - Ops
+        * `finance` - Finance
+        * `super` - Super
+    BlankEnum:
+      enum:
+      - ''
+    ChallengeCodeRequest:
+      type: object
+      properties:
+        challenge:
+          type: string
+          minLength: 1
+        code:
+          type: string
+          minLength: 1
+          maxLength: 32
+        client:
+          $ref: '#/components/schemas/ClientEnum'
+      required:
+      - challenge
+      - client
+      - code
+    ChallengeRequest:
+      type: object
+      properties:
+        challenge:
+          type: string
+          minLength: 1
+      required:
+      - challenge
+    ClientEnum:
+      enum:
+      - mobile
+      - console
+      type: string
+      description: |-
+        * `mobile` - mobile
+        * `console` - console
+    Invite:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/InviteRoleEnum'
+          readOnly: true
+        admin_role:
+          allOf:
+          - $ref: '#/components/schemas/AdminRoleEnum'
+          readOnly: true
+        hub:
+          type: integer
+          readOnly: true
+          nullable: true
+        hub_name:
+          type: string
+          readOnly: true
+        is_lead:
+          type: boolean
+          readOnly: true
+        expires_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - admin_role
+      - email
+      - expires_at
+      - hub
+      - hub_name
+      - id
+      - is_lead
+      - name
+      - role
+    InviteAcceptRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+      required:
+      - password
+      - token
+    InviteCreateRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+          maxLength: 254
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        role:
+          $ref: '#/components/schemas/InviteRoleEnum'
+        admin_role:
+          oneOf:
+          - $ref: '#/components/schemas/AdminRoleEnum'
+          - $ref: '#/components/schemas/BlankEnum'
+        hub:
+          type: integer
+          nullable: true
+        is_lead:
+          type: boolean
+      required:
+      - email
+      - name
+      - role
+    InviteRoleEnum:
+      enum:
+      - hub_agent
+      - admin
+      type: string
+      description: |-
+        * `hub_agent` - Hub Agent
+        * `admin` - Admin
+    InviteTokenRequest:
+      type: object
+      properties:
+        token:
+          type: string
+          minLength: 1
+      required:
+      - token
+    Me:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        email:
+          type: string
+          format: email
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        role:
+          allOf:
+          - $ref: '#/components/schemas/UserRoleEnum'
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/StatusEnum'
+          readOnly: true
+        phone_verified_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - email
+      - id
+      - name
+      - phone
+      - phone_verified_at
+      - role
+      - status
+    PasswordResetConfirmRequest:
+      type: object
+      properties:
+        uid:
+          type: string
+          minLength: 1
+        token:
+          type: string
+          minLength: 1
+        new_password:
+          type: string
+          minLength: 1
+      required:
+      - new_password
+      - token
+      - uid
+    PasswordResetRequestRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+      required:
+      - email
+    RefreshRequest:
+      type: object
+      properties:
+        refresh:
+          type: string
+          minLength: 1
+    SignInRequest:
+      type: object
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+        client:
+          $ref: '#/components/schemas/ClientEnum'
+      required:
+      - client
+      - email
+      - password
+    SignInResponse:
+      type: object
+      description: Either tokens, or (Admins and Hub Leads) a challenge for the two-factor
+        step.
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+          description: Mobile only
+        two_factor:
+          allOf:
+          - $ref: '#/components/schemas/TwoFactorEnum'
+          description: |-
+            Present instead of tokens: continue at two-factor/verify or /setup.
+
+            * `verify` - verify
+            * `setup` - setup
+        challenge:
+          type: string
+          description: Valid for 5 minutes
+    StatusEnum:
+      enum:
+      - active
+      - pending_approval
+      - suspended
+      - deleted
+      type: string
+      description: |-
+        * `active` - Active
+        * `pending_approval` - Pending Approval
+        * `suspended` - Suspended
+        * `deleted` - Deleted
+    TokenPair:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+          description: Mobile only
+      required:
+      - access
+    TwoFactorEnum:
+      enum:
+      - verify
+      - setup
+      type: string
+      description: |-
+        * `verify` - verify
+        * `setup` - setup
+    TwoFactorSetup:
+      type: object
+      properties:
+        otpauth_uri:
+          type: string
+      required:
+      - otpauth_uri
+    TwoFactorSetupConfirmResponse:
+      type: object
+      properties:
+        access:
+          type: string
+        refresh:
+          type: string
+          description: Mobile only
+        recovery_codes:
+          type: array
+          items:
+            type: string
+          description: Shown once; only their hashes are stored.
+      required:
+      - access
+      - recovery_codes
+    UserRoleEnum:
+      enum:
+      - minter
+      - rider
+      - hub_agent
+      - admin
+      type: string
+      description: |-
+        * `minter` - Minter
+        * `rider` - Rider
+        * `hub_agent` - Hub Agent
+        * `admin` - Admin
+  securitySchemes:
+    jwtAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
