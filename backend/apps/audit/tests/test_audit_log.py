@@ -5,6 +5,7 @@ from django.test import RequestFactory
 from apps.accounts.models import User
 from apps.audit import services as audit
 from apps.audit.models import AuditLog
+from config.net import client_ip
 
 pytestmark = pytest.mark.django_db
 
@@ -37,9 +38,9 @@ def test_record_stores_actor_object_values_and_request_details(user):
 def test_ip_comes_from_the_proxy_header_only_behind_caddy(user, settings):
     request = RequestFactory().get("/", REMOTE_ADDR="172.18.0.2", HTTP_X_FORWARDED_FOR="41.90.1.2")
     request.user = user
-    assert audit.client_ip(request) == "172.18.0.2"  # a client could forge the header
+    assert client_ip(request) == "172.18.0.2"  # a client could forge the header
     settings.BEHIND_PROXY = True
-    assert audit.client_ip(request) == "41.90.1.2"
+    assert client_ip(request) == "41.90.1.2"
 
 
 def test_system_entries_have_no_actor(user):

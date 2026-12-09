@@ -11,7 +11,9 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.audit import services as audit
+from config import ratelimit
 from config.api import ApiError
+from config.net import client_ip
 
 from . import invites, serializers, tokens, two_factor
 from .models import AdminProfile, Invite, User, normalize_email
@@ -35,14 +37,19 @@ class SignInView(APIView):
 
     @extend_schema(request=serializers.SignInSerializer, responses=serializers.TokenPairSerializer)
     def post(self, request):
+        ratelimit.consume(ratelimit.SIGN_IN_IP, client_ip(request))
         data = serializers.SignInSerializer(data=request.data)
         data.is_valid(raise_exception=True)
-        user = authenticate(
-            request, username=data.validated_data["email"], password=data.validated_data["password"]
-        )
+        email = normalize_email(data.validated_data["email"])
+        # Checked before the password, so a locked email can't keep guessing. It works
+        # the same whether or not the account exists.
+        ratelimit.ensure_not_locked(ratelimit.SIGN_IN_FAILURES, email)
+        user = authenticate(request, username=email, password=data.validated_data["password"])
         if user is None:
+            ratelimit.record_failure(ratelimit.SIGN_IN_FAILURES, email)
             # Same answer for unknown email, wrong password and suspended account.
             raise ApiError("invalid_credentials", "Email or password is incorrect.", 401)
+        ratelimit.reset(ratelimit.SIGN_IN_FAILURES, email)
         if user.requires_two_factor:
             # No tokens yet: the client continues with the challenge at two-factor/verify,
             # or two-factor/setup when the account has no authenticator yet.
@@ -94,9 +101,16 @@ class PasswordResetRequestView(APIView):
 
     @extend_schema(request=serializers.PasswordResetRequestSerializer, responses={202: None})
     def post(self, request):
+        ratelimit.consume(ratelimit.RESET_IP, client_ip(request))
         data = serializers.PasswordResetRequestSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         email = normalize_email(data.validated_data["email"])
+        try:
+            # Past the per-address limit, quietly send nothing: a 429 here would let a
+            # caller tell which addresses were asked about.
+            ratelimit.consume(ratelimit.RESET_EMAIL, email)
+        except ratelimit.TooManyAttempts:
+            return Response(status=status.HTTP_202_ACCEPTED)
         user = User.objects.filter(email=email).first()
         if user is not None and user.is_active:
             transaction.on_commit(lambda: send_password_reset_email.delay(user.pk))
@@ -110,6 +124,7 @@ class PasswordResetConfirmView(APIView):
 
     @extend_schema(request=serializers.PasswordResetConfirmSerializer, responses={204: None})
     def post(self, request):
+        ratelimit.consume(ratelimit.LINK_IP, client_ip(request))
         data = serializers.PasswordResetConfirmSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         user = _user_from_uid(data.validated_data["uid"])
@@ -151,6 +166,7 @@ class TwoFactorSetupView(APIView):
         request=serializers.ChallengeSerializer, responses=serializers.TwoFactorSetupSerializer
     )
     def post(self, request):
+        ratelimit.consume(ratelimit.CODE_CHECK_IP, client_ip(request))
         data = serializers.ChallengeSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         user = two_factor.read_challenge(data.validated_data["challenge"])
@@ -167,9 +183,11 @@ class TwoFactorSetupConfirmView(APIView):
         request=serializers.ChallengeCodeSerializer, responses=serializers.TokenPairSerializer
     )
     def post(self, request):
+        ratelimit.consume(ratelimit.CODE_CHECK_IP, client_ip(request))
         data = serializers.ChallengeCodeSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         user = two_factor.read_challenge(data.validated_data["challenge"])
+        ratelimit.consume(ratelimit.CODE_CHECK_ACCOUNT, user.pk)
         codes = two_factor.confirm_setup(user, data.validated_data["code"])
         audit.record("account.two_factor_enabled", user, actor=user, request=request)
         client = data.validated_data["client"]
@@ -186,9 +204,11 @@ class TwoFactorVerifyView(APIView):
         request=serializers.ChallengeCodeSerializer, responses=serializers.TokenPairSerializer
     )
     def post(self, request):
+        ratelimit.consume(ratelimit.CODE_CHECK_IP, client_ip(request))
         data = serializers.ChallengeCodeSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         user = two_factor.read_challenge(data.validated_data["challenge"])
+        ratelimit.consume(ratelimit.CODE_CHECK_ACCOUNT, user.pk)
         two_factor.verify(user, data.validated_data["code"])
         client = data.validated_data["client"]
         return _token_response(tokens.issue(user, client, two_factor=True), client)
@@ -204,6 +224,7 @@ class InviteLookupView(APIView):
         request=serializers.InviteTokenSerializer, responses=serializers.InviteSerializer
     )
     def post(self, request):
+        ratelimit.consume(ratelimit.LINK_IP, client_ip(request))
         data = serializers.InviteTokenSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         invite = invites.find_open(data.validated_data["token"])
@@ -216,6 +237,7 @@ class InviteAcceptView(APIView):
 
     @extend_schema(request=serializers.InviteAcceptSerializer, responses={201: None})
     def post(self, request):
+        ratelimit.consume(ratelimit.LINK_IP, client_ip(request))
         data = serializers.InviteAcceptSerializer(data=request.data)
         data.is_valid(raise_exception=True)
         invite = invites.find_open(data.validated_data["token"])

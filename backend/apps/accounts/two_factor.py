@@ -19,6 +19,7 @@ from django.utils import timezone
 from django_otp.plugins.otp_totp.models import TOTPDevice
 from rest_framework_simplejwt.utils import get_md5_hash_password
 
+from config import ratelimit
 from config.api import ApiError
 
 from .claims import TWO_FACTOR_CLAIM  # noqa: F401 - re-exported for callers
@@ -67,8 +68,12 @@ def _new_recovery_codes(user: User) -> list[str]:
     return codes
 
 
-def _too_many_attempts() -> ApiError:
-    return ApiError("too_many_attempts", "Too many wrong codes. Wait a little and try again.", 429)
+def _too_many_attempts(device: TOTPDevice) -> ratelimit.TooManyAttempts:
+    _, details = device.verify_is_allowed()
+    wait = 1
+    if details and details.get("locked_until"):
+        wait = max(1, int((details["locked_until"] - timezone.now()).total_seconds()) + 1)
+    return ratelimit.TooManyAttempts(wait=wait, detail="Too many wrong codes. Wait and try again.")
 
 
 def confirm_setup(user: User, code: str) -> list[str]:
@@ -78,7 +83,7 @@ def confirm_setup(user: User, code: str) -> list[str]:
         if device is None:
             raise ApiError("two_factor_setup_missing", "Start two-factor setup first.", 409)
         if not device.verify_is_allowed()[0]:
-            raise _too_many_attempts()
+            raise _too_many_attempts(device)
         # A wrong code increments the slow-down; the error is raised after this block
         # commits, so the increment isn't rolled back with it.
         if device.verify_token(code):
@@ -99,7 +104,7 @@ def verify(user: User, code: str) -> None:
         if device is None:
             raise ApiError("two_factor_setup_required", "Set up two-factor sign-in first.", 409)
         if not device.verify_is_allowed()[0]:
-            raise _too_many_attempts()
+            raise _too_many_attempts(device)
         if device.verify_token(code):  # a failure here increments the slow-down
             return
         # Not an authenticator code: try it as a recovery code.
