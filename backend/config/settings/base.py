@@ -123,8 +123,9 @@ REST_FRAMEWORK = {
         "rest_framework_simplejwt.authentication.JWTAuthentication",
     ],
     "DEFAULT_PERMISSION_CLASSES": [
-        # Endpoints are closed unless a view opens them deliberately.
-        "rest_framework.permissions.IsAuthenticated",
+        # Endpoints are closed unless a view opens them deliberately. Views narrow this
+        # with the role classes in apps.accounts.permissions.
+        "apps.accounts.permissions.ActiveAccount",
     ],
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
     "EXCEPTION_HANDLER": "config.api.exception_handler",

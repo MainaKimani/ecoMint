@@ -1,0 +1,79 @@
+"""Every API endpoint × every kind of caller.
+
+ACCESS lists who may call each endpoint. A new endpoint that isn't listed here fails
+test_every_endpoint_is_listed, so access is always a deliberate decision with a test.
+"Allowed" means the permission check passes (any status but 401/403: the request
+itself may still be invalid). "Refused" means 401 or 403.
+"""
+
+import re
+
+import pytest
+from django.urls import URLPattern, URLResolver, get_resolver
+from rest_framework.test import APIClient
+
+from .conftest import SIGNED_IN
+
+pytestmark = pytest.mark.django_db
+
+PUBLIC = "public"
+EVERYONE_SIGNED_IN = frozenset(SIGNED_IN)
+
+ACCESS = {
+    ("POST", "/api/v1/auth/sign-in"): PUBLIC,
+    ("POST", "/api/v1/auth/refresh"): PUBLIC,
+    ("POST", "/api/v1/auth/logout"): PUBLIC,
+    ("POST", "/api/v1/auth/password-reset"): PUBLIC,
+    ("POST", "/api/v1/auth/password-reset/confirm"): PUBLIC,
+    ("GET", "/api/v1/me"): EVERYONE_SIGNED_IN,
+}
+
+METHODS = ("get", "post", "put", "patch", "delete")
+
+
+def _api_endpoints():
+    """(METHOD, path) for every API view, with URL parameters shown as <name>."""
+    found = set()
+
+    def walk(patterns, prefix):
+        for pattern in patterns:
+            route = prefix + str(pattern.pattern)
+            if isinstance(pattern, URLResolver):
+                walk(pattern.url_patterns, route)
+            elif isinstance(pattern, URLPattern) and route.startswith("api/"):
+                view_class = getattr(pattern.callback, "view_class", None)
+                route = re.sub(r"<(?:\w+:)?(\w+)>", r"<\1>", route)
+                for method in METHODS:
+                    if view_class is not None and hasattr(view_class, method):
+                        found.add((method.upper(), "/" + route))
+
+    walk(get_resolver().url_patterns, "")
+    return found
+
+
+def test_every_endpoint_is_listed():
+    endpoints = _api_endpoints()
+    assert endpoints - ACCESS.keys() == set(), "add these endpoints to ACCESS"
+    assert ACCESS.keys() - endpoints == set(), "these ACCESS entries no longer exist"
+
+
+def _call(client, method, path):
+    path = re.sub(r"<\w+>", "1", path)  # any id: allowed callers may then get 404
+    return getattr(client, method.lower())(path, {}, format="json")
+
+
+@pytest.mark.parametrize("method,path", sorted(k for k, v in ACCESS.items() if v != PUBLIC))
+def test_anonymous_callers_are_refused(method, path):
+    assert _call(APIClient(), method, path).status_code == 401
+
+
+@pytest.mark.parametrize("kind", SIGNED_IN)
+@pytest.mark.parametrize("method,path", sorted(k for k, v in ACCESS.items() if v != PUBLIC))
+def test_each_caller_is_allowed_or_refused_as_listed(method, path, kind, make_account):
+    client = APIClient()
+    client.force_authenticate(make_account(kind))
+    status = _call(client, method, path).status_code
+    if kind in ACCESS[(method, path)]:
+        assert status not in (401, 403), f"{kind} should reach {method} {path}"
+    else:
+        assert status in (401, 403), f"{kind} must not reach {method} {path}"

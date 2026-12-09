@@ -6,7 +6,7 @@ from django.utils.encoding import force_str
 from django.utils.http import urlsafe_base64_decode
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
-from rest_framework.permissions import AllowAny
+from rest_framework.permissions import AllowAny, IsAuthenticated
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
@@ -132,6 +132,10 @@ def _user_from_uid(uid: str) -> User | None:
 
 
 class MeView(APIView):
+    # Any signed-in account, including a pending rider: the apps use it to route by
+    # role and status after sign-in.
+    permission_classes = [IsAuthenticated]
+
     @extend_schema(responses=serializers.MeSerializer)
     def get(self, request):
         return Response(serializers.MeSerializer(request.user).data)
