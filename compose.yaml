@@ -11,9 +11,12 @@ x-backend: &backend
     REDIS_URL: redis://redis:6379/0
   volumes:
     - ./backend:/app
+    - ./api:/api
   depends_on:
-    - db
-    - redis
+    db:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
 
 services:
   db:
@@ -24,9 +27,19 @@ services:
       POSTGRES_PASSWORD: ecomint
     ports: ["127.0.0.1:5433:5432"]
     volumes: [db-data:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ecomint -d ecomint"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   redis:
     image: docker.io/library/redis:7-alpine
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
 
   minio:
     image: docker.io/minio/minio:latest

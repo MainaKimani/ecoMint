@@ -1,0 +1,31 @@
+# Runs `make check` (lint, tests, migrations, API schema, dependency audit) on every push
+# and pull request. Protect `main` on GitHub so a pull request can only merge when this passes.
+name: CI
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build the API image
+        run: docker compose build api
+
+      - name: Run all checks
+        run: make check
+
+      - name: Stop the stack
+        if: always()
+        run: docker compose down --volumes

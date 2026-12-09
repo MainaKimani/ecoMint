@@ -2,12 +2,13 @@
 COMPOSE ?= $(shell command -v docker >/dev/null 2>&1 && echo "docker compose" || echo "podman-compose")
 RUN_API = $(COMPOSE) run --rm api
 
-.PHONY: up down build migrate makemigrations shell test lint check logs
+.PHONY: up down build migrate makemigrations shell logs test lint format \
+        migrations-check schema schema-check audit check
 
-up:            ## start the local stack
+up:               ## start the local stack
 	$(COMPOSE) up -d --build
 
-down:          ## stop the local stack
+down:             ## stop the local stack
 	$(COMPOSE) down
 
 build:
@@ -25,12 +26,29 @@ shell:
 logs:
 	$(COMPOSE) logs -f api worker beat
 
-test:          ## backend tests
+format:           ## rewrite backend code in the house style
+	$(RUN_API) sh -c "ruff format . && ruff check --fix ."
+
+schema:           ## regenerate api/openapi.yaml after changing endpoints
+	$(RUN_API) python manage.py spectacular --validate --fail-on-warn --file /api/openapi.yaml
+
+# --- checks: `make check` runs all of them, locally and in CI ---
+
+lint:
+	$(RUN_API) sh -c "ruff check . && ruff format --check ."
+
+test:
 	$(RUN_API) pytest
 
-lint:          ## backend lint
-	$(RUN_API) ruff check .
-	$(RUN_API) ruff format --check .
-
-check: lint test   ## everything CI runs; grows as the web and mobile apps land
+migrations-check: ## fails if a model change has no migration
 	$(RUN_API) python manage.py makemigrations --check --dry-run
+
+schema-check:     ## fails if api/openapi.yaml doesn't match the code (run `make schema`)
+	$(RUN_API) sh -c "python manage.py spectacular --validate --fail-on-warn --file /tmp/openapi.yaml \
+		&& diff -u /api/openapi.yaml /tmp/openapi.yaml"
+
+audit:            ## known vulnerabilities in Python dependencies
+	$(RUN_API) pip-audit --progress-spinner off
+
+# The web and mobile checks join here once those apps exist.
+check: lint test migrations-check schema-check audit
