@@ -13,5 +13,6 @@ urlpatterns = [
     path("api/v1/", include("apps.hubs.urls")),
     path("api/v1/", include("apps.catalogue.urls")),
     path("api/v1/", include("apps.regions.urls")),
+    path("api/v1/", include("apps.uploads.urls")),
     path("admin/", admin.site.urls),
 ]

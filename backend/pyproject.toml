@@ -14,6 +14,8 @@ dependencies = [
     "redis>=6",
     "gunicorn>=23",
     "qrcode>=8",
+    "boto3>=1.40",
+    "cryptography>=46",
 ]
 
 [dependency-groups]

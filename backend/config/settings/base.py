@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "apps.audit",
     "apps.catalogue",
     "apps.regions",
+    "apps.uploads",
     "apps.pickups",
     "apps.trips",
     "apps.hubs",
@@ -186,6 +187,19 @@ SPECTACULAR_SETTINGS = {
         "PriceListStatusEnum": "apps.catalogue.models.PriceList.Status",
     },
 }
+
+# Field-level encryption keys for personal identifiers; see config/encryption.py.
+FIELD_ENCRYPTION_KEYS = env("FIELD_ENCRYPTION_KEYS")
+
+# File storage: MinIO, through the S3 API. One private bucket; nothing in it is public.
+# Files are reached only through short-lived presigned URLs (config/storage.py).
+# S3_ENDPOINT_URL is how the API reaches MinIO; S3_PUBLIC_URL is the address phones
+# and browsers use (files. subdomain in production). URLs are signed for the public one.
+S3_ENDPOINT_URL = env("S3_ENDPOINT_URL")
+S3_PUBLIC_URL = env("S3_PUBLIC_URL")
+S3_ACCESS_KEY = env("S3_ACCESS_KEY")
+S3_SECRET_KEY = env("S3_SECRET_KEY")
+FILES_BUCKET = env("FILES_BUCKET", "ecomint-private")
 
 CELERY_BROKER_URL = REDIS_URL
 CELERY_TASK_ACKS_LATE = True

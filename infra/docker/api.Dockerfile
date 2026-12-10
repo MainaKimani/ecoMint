@@ -18,8 +18,11 @@ FROM base AS prod
 COPY backend/pyproject.toml backend/uv.lock ./
 RUN uv sync --frozen --no-dev
 COPY backend/ ./
+# Settings refuse to load without their secrets; placeholders suffice for collectstatic.
 RUN useradd --system --uid 10001 app \
  && DJANGO_SETTINGS_MODULE=config.settings.prod DJANGO_SECRET_KEY=build POSTGRES_PASSWORD=build \
+    FIELD_ENCRYPTION_KEYS=build S3_ENDPOINT_URL=build S3_PUBLIC_URL=build \
+    S3_ACCESS_KEY=build S3_SECRET_KEY=build \
     python manage.py collectstatic --noinput
 USER app
 EXPOSE 8000

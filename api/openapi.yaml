@@ -1279,6 +1279,35 @@ paths:
               schema:
                 $ref: '#/components/schemas/Lookup'
           description: ''
+  /api/v1/uploads:
+    post:
+      operationId: uploads_create
+      description: |-
+        Signed upload forms. Rider applicants only for now (their documents); Minters
+        join when item photos are added.
+      tags:
+      - uploads
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UploadRequestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/UploadRequestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/UploadRequestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UploadForm'
+          description: ''
 components:
   schemas:
     AdminRoleEnum:
@@ -1581,6 +1610,14 @@ components:
       required:
       - description
       - name
+    ContentTypeEnum:
+      enum:
+      - image/jpeg
+      - image/png
+      type: string
+      description: |-
+        * `image/jpeg` - image/jpeg
+        * `image/png` - image/png
     DayHours:
       type: object
       properties:
@@ -2360,6 +2397,11 @@ components:
       required:
       - bulk_rates
       - entries
+    PurposeEnum:
+      enum:
+      - rider_document
+      type: string
+      description: '* `rider_document` - rider_document'
     RefreshRequest:
       type: object
       properties:
@@ -2551,6 +2593,39 @@ components:
       description: |-
         * `Polygon` - Polygon
         * `MultiPolygon` - MultiPolygon
+    UploadForm:
+      type: object
+      description: |-
+        Where and how to upload. POST multipart to `url` with every entry of `fields`
+        plus the file as `file`, within `expires_in` seconds. Then send `key` with the
+        request that uses the file.
+      properties:
+        key:
+          type: string
+        url:
+          type: string
+          format: uri
+        fields:
+          type: object
+          additionalProperties:
+            type: string
+        expires_in:
+          type: integer
+      required:
+      - expires_in
+      - fields
+      - key
+      - url
+    UploadRequestRequest:
+      type: object
+      properties:
+        purpose:
+          $ref: '#/components/schemas/PurposeEnum'
+        content_type:
+          $ref: '#/components/schemas/ContentTypeEnum'
+      required:
+      - content_type
+      - purpose
     UserRoleEnum:
       enum:
       - minter

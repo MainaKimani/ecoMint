@@ -45,6 +45,7 @@ ACCESS = {
         for kind in ("categories", "brands", "models", "conditions")
         for method, suffix in (("GET", ""), ("POST", ""), ("GET", "/<pk>"), ("PATCH", "/<pk>"))
     },
+    ("POST", "/api/v1/uploads"): frozenset({"rider", "pending_rider"}),
     ("GET", "/api/v1/regions/lookup"): ACTIVE_ACCOUNTS,
     ("POST", "/api/v1/regions/interest"): ACTIVE_ACCOUNTS,
     ("GET", "/api/v1/admin/regions"): frozenset({"admin_ops", "admin_super"}),

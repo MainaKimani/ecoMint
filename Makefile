@@ -14,8 +14,9 @@ down:             ## stop the local stack
 build:
 	$(COMPOSE) build api
 
-migrate:
+migrate:          ## apply migrations and make sure the files bucket exists
 	$(RUN_API) python manage.py migrate
+	$(RUN_API) python manage.py ensure_bucket
 
 makemigrations:
 	$(RUN_API) python manage.py makemigrations
