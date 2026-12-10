@@ -15,6 +15,7 @@ urlpatterns = [
     path("api/v1/", include("apps.regions.urls")),
     path("api/v1/", include("apps.uploads.urls")),
     path("api/v1/", include("apps.trips.urls")),
+    path("api/v1/", include("apps.pickups.urls")),
     path("api/v1/", include("apps.kit.urls")),
     path("admin/", admin.site.urls),
 ]

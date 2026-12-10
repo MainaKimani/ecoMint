@@ -1456,6 +1456,273 @@ paths:
               schema:
                 $ref: '#/components/schemas/Schedule'
           description: ''
+  /api/v1/admin/tag-rolls:
+    get:
+      operationId: admin_tag_rolls_list
+      parameters:
+      - in: query
+        name: hub
+        schema:
+          type: integer
+        description: Only rolls this hub holds.
+      - in: query
+        name: rider
+        schema:
+          type: integer
+        description: Only rolls this rider holds.
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - at_printer
+          - in_stock
+          - issued
+          - void
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TagRoll'
+          description: ''
+    post:
+      operationId: admin_tag_rolls_create
+      description: Generate a roll of new random codes. Export them for the printer
+        next.
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GenerateRollRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/GenerateRollRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/GenerateRollRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRoll'
+          description: ''
+  /api/v1/admin/tag-rolls/{id}:
+    get:
+      operationId: admin_tag_rolls_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRoll'
+          description: ''
+  /api/v1/admin/tag-rolls/{id}/codes:
+    get:
+      operationId: admin_tag_rolls_codes_retrieve
+      description: |-
+        The roll's codes as CSV for the printer: one row per sticker, in print order.
+        Each sticker shows the code as a QR code (≥ 15 mm) with the code in text below.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            text/csv:
+              schema:
+                type: string
+          description: ''
+  /api/v1/admin/tag-rolls/{id}/issue:
+    post:
+      operationId: admin_tag_rolls_issue_create
+      description: Give an in-stock roll to an approved rider or a hub.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolderRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HolderRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HolderRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRoll'
+          description: ''
+  /api/v1/admin/tag-rolls/{id}/receive:
+    post:
+      operationId: admin_tag_rolls_receive_create
+      description: 'The printed roll is back: put it in stock.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRoll'
+          description: ''
+  /api/v1/admin/tag-rolls/{id}/return:
+    post:
+      operationId: admin_tag_rolls_return_create
+      description: Take a roll back into stock with its remaining tags.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRoll'
+          description: ''
+  /api/v1/admin/tag-rolls/{id}/void:
+    post:
+      operationId: admin_tag_rolls_void_create
+      description: 'A lost or destroyed roll: its unused tags become void.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TagRoll'
+          description: ''
+  /api/v1/admin/tags/{code}:
+    get:
+      operationId: admin_tags_retrieve
+      description: |-
+        Look a code up: its state and who holds its roll. Typed codes are forgiven
+        lower case and O/I/L for 0/1/1.
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+          description: ''
+  /api/v1/admin/tags/{code}/void:
+    post:
+      operationId: admin_tags_void_create
+      description: Void one damaged or misprinted sticker.
+      parameters:
+      - in: path
+        name: code
+        schema:
+          type: string
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ReasonRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tag'
+          description: ''
   /api/v1/auth/invites/accept:
     post:
       operationId: auth_invites_accept_create
@@ -2465,6 +2732,15 @@ components:
       - date
       - window_end
       - window_start
+    GenerateRollRequest:
+      type: object
+      properties:
+        size:
+          type: integer
+          maximum: 5000
+          minimum: 1
+      required:
+      - size
     GeoJsonArea:
       type: object
       description: |-
@@ -3428,6 +3704,12 @@ components:
       - per_km_kes
       - per_pickup_kes
       - signed_document_key
+    ReasonRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          maxLength: 255
     RefreshRequest:
       type: object
       properties:
@@ -3735,6 +4017,105 @@ components:
       description: |-
         * `schedule` - Schedule
         * `extra` - Extra
+    Tag:
+      type: object
+      description: 'A tag looked up by code: its state and who holds its roll.'
+      properties:
+        code:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TagStatusEnum'
+          readOnly: true
+        roll:
+          type: string
+          readOnly: true
+        roll_status:
+          type: string
+          readOnly: true
+        holder:
+          allOf:
+          - $ref: '#/components/schemas/HolderOut'
+          nullable: true
+          readOnly: true
+      required:
+      - code
+      - holder
+      - roll
+      - roll_status
+      - status
+    TagRoll:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        label:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/TagRollStatusEnum'
+          readOnly: true
+        size:
+          type: integer
+          readOnly: true
+        unused:
+          type: integer
+          readOnly: true
+          description: Tags not yet stuck on items.
+        holder:
+          allOf:
+          - $ref: '#/components/schemas/HolderOut'
+          nullable: true
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+        received_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        issued_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+      required:
+      - created_at
+      - holder
+      - id
+      - issued_at
+      - label
+      - received_at
+      - size
+      - status
+      - unused
+    TagRollStatusEnum:
+      enum:
+      - at_printer
+      - in_stock
+      - issued
+      - void
+      type: string
+      description: |-
+        * `at_printer` - At Printer
+        * `in_stock` - In Stock
+        * `issued` - Issued
+        * `void` - Void
+    TagStatusEnum:
+      enum:
+      - unused
+      - attached
+      - void
+      type: string
+      description: |-
+        * `unused` - Unused
+        * `attached` - Attached
+        * `void` - Void
     TokenPair:
       type: object
       properties:
