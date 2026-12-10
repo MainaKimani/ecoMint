@@ -3,6 +3,394 @@ info:
   title: EcoMint API
   version: 1.0.0
 paths:
+  /api/v1/admin/catalogue/brands:
+    get:
+      operationId: admin_catalogue_brands_list
+      description: List every entry, inactive ones included, and add new ones.
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Brand'
+          description: ''
+    post:
+      operationId: admin_catalogue_brands_create
+      description: List every entry, inactive ones included, and add new ones.
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/BrandRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/BrandRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/BrandRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+  /api/v1/admin/catalogue/brands/{id}:
+    get:
+      operationId: admin_catalogue_brands_retrieve
+      description: 'Read and edit one entry. Nothing is deleted: set `active` to false
+        instead.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+    patch:
+      operationId: admin_catalogue_brands_partial_update
+      description: 'Read and edit one entry. Nothing is deleted: set `active` to false
+        instead.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedBrandRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedBrandRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedBrandRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Brand'
+          description: ''
+  /api/v1/admin/catalogue/categories:
+    get:
+      operationId: admin_catalogue_categories_list
+      description: List every entry, inactive ones included, and add new ones.
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Category'
+          description: ''
+    post:
+      operationId: admin_catalogue_categories_create
+      description: List every entry, inactive ones included, and add new ones.
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/CategoryRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/admin/catalogue/categories/{id}:
+    get:
+      operationId: admin_catalogue_categories_retrieve
+      description: 'Read and edit one entry. Nothing is deleted: set `active` to false
+        instead.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+    patch:
+      operationId: admin_catalogue_categories_partial_update
+      description: 'Read and edit one entry. Nothing is deleted: set `active` to false
+        instead.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedCategoryRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Category'
+          description: ''
+  /api/v1/admin/catalogue/conditions:
+    get:
+      operationId: admin_catalogue_conditions_list
+      description: List every entry, inactive ones included, and add new ones.
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ConditionGrade'
+          description: ''
+    post:
+      operationId: admin_catalogue_conditions_create
+      description: List every entry, inactive ones included, and add new ones.
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ConditionGradeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ConditionGradeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ConditionGradeRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConditionGrade'
+          description: ''
+  /api/v1/admin/catalogue/conditions/{id}:
+    get:
+      operationId: admin_catalogue_conditions_retrieve
+      description: 'Read and edit one entry. Nothing is deleted: set `active` to false
+        instead.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConditionGrade'
+          description: ''
+    patch:
+      operationId: admin_catalogue_conditions_partial_update
+      description: 'Read and edit one entry. Nothing is deleted: set `active` to false
+        instead.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedConditionGradeRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedConditionGradeRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedConditionGradeRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ConditionGrade'
+          description: ''
+  /api/v1/admin/catalogue/models:
+    get:
+      operationId: admin_catalogue_models_list
+      description: List every entry, inactive ones included, and add new ones.
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/DeviceModel'
+          description: ''
+    post:
+      operationId: admin_catalogue_models_create
+      description: List every entry, inactive ones included, and add new ones.
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/DeviceModelRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/DeviceModelRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/DeviceModelRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceModel'
+          description: ''
+  /api/v1/admin/catalogue/models/{id}:
+    get:
+      operationId: admin_catalogue_models_retrieve
+      description: 'Read and edit one entry. Nothing is deleted: set `active` to false
+        instead.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceModel'
+          description: ''
+    patch:
+      operationId: admin_catalogue_models_partial_update
+      description: 'Read and edit one entry. Nothing is deleted: set `active` to false
+        instead.'
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDeviceModelRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDeviceModelRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDeviceModelRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DeviceModel'
+          description: ''
   /api/v1/admin/hubs:
     get:
       operationId: admin_hubs_list
@@ -379,6 +767,22 @@ paths:
               schema:
                 $ref: '#/components/schemas/TokenPair'
           description: ''
+  /api/v1/catalogue:
+    get:
+      operationId: catalogue_retrieve
+      description: 'Any active account: Minters to book, Riders at the doorstep, Hub
+        Agents to grade.'
+      tags:
+      - catalogue
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Catalogue'
+          description: ''
   /api/v1/me:
     get:
       operationId: me_retrieve
@@ -408,6 +812,125 @@ components:
     BlankEnum:
       enum:
       - ''
+    Brand:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 60
+        active:
+          type: boolean
+      required:
+      - id
+      - name
+    BrandRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        active:
+          type: boolean
+      required:
+      - name
+    Catalogue:
+      type: object
+      description: |-
+        Everything a Minter can choose from, for the app to cache and filter on the
+        device. Only active entries; prices join this when price lists exist.
+      properties:
+        categories:
+          type: array
+          items:
+            $ref: '#/components/schemas/Category'
+        brands:
+          type: array
+          items:
+            $ref: '#/components/schemas/Brand'
+        models:
+          type: array
+          items:
+            $ref: '#/components/schemas/DeviceModel'
+        conditions:
+          type: array
+          items:
+            $ref: '#/components/schemas/ConditionGrade'
+      required:
+      - brands
+      - categories
+      - conditions
+      - models
+    Category:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 60
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        icon:
+          $ref: '#/components/schemas/IconEnum'
+        has_storage:
+          type: boolean
+        weight_hint:
+          type: string
+          maxLength: 160
+        quick_weights_g:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 6
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        active:
+          type: boolean
+      required:
+      - icon
+      - id
+      - kind
+      - name
+    CategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        icon:
+          $ref: '#/components/schemas/IconEnum'
+        has_storage:
+          type: boolean
+        weight_hint:
+          type: string
+          maxLength: 160
+        quick_weights_g:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 6
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        active:
+          type: boolean
+      required:
+      - icon
+      - kind
+      - name
     ChallengeCodeRequest:
       type: object
       properties:
@@ -440,6 +963,48 @@ components:
       description: |-
         * `mobile` - mobile
         * `console` - console
+    ConditionGrade:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 60
+        description:
+          type: string
+          maxLength: 255
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        active:
+          type: boolean
+      required:
+      - description
+      - id
+      - name
+    ConditionGradeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          minLength: 1
+          maxLength: 255
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        active:
+          type: boolean
+      required:
+      - description
+      - name
     DayHours:
       type: object
       properties:
@@ -464,6 +1029,43 @@ components:
       required:
       - close
       - open
+    DeviceModel:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        brand:
+          type: integer
+        category:
+          type: integer
+        name:
+          type: string
+          maxLength: 120
+        active:
+          type: boolean
+      required:
+      - brand
+      - category
+      - id
+      - name
+    DeviceModelRequest:
+      type: object
+      properties:
+        brand:
+          type: integer
+        category:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        active:
+          type: boolean
+      required:
+      - brand
+      - category
+      - name
     Hub:
       type: object
       properties:
@@ -518,6 +1120,22 @@ components:
       - address
       - location
       - name
+    IconEnum:
+      enum:
+      - phone
+      - laptop
+      - charger
+      - microwave
+      - cable
+      - appliance
+      type: string
+      description: |-
+        * `phone` - Phone
+        * `laptop` - Laptop
+        * `charger` - Charger
+        * `microwave` - Microwave
+        * `cable` - Cable
+        * `appliance` - Appliance
     Invite:
       type: object
       properties:
@@ -618,6 +1236,14 @@ components:
           minLength: 1
       required:
       - token
+    KindEnum:
+      enum:
+      - priced
+      - bulk
+      type: string
+      description: |-
+        * `priced` - Priced
+        * `bulk` - Bulk
     LatLng:
       type: object
       properties:
@@ -748,6 +1374,73 @@ components:
           minLength: 1
       required:
       - email
+    PatchedBrandRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        active:
+          type: boolean
+    PatchedCategoryRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        kind:
+          $ref: '#/components/schemas/KindEnum'
+        icon:
+          $ref: '#/components/schemas/IconEnum'
+        has_storage:
+          type: boolean
+        weight_hint:
+          type: string
+          maxLength: 160
+        quick_weights_g:
+          type: array
+          items:
+            type: integer
+            minimum: 1
+          maxItems: 6
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        active:
+          type: boolean
+    PatchedConditionGradeRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 60
+        description:
+          type: string
+          minLength: 1
+          maxLength: 255
+        position:
+          type: integer
+          maximum: 32767
+          minimum: 0
+        active:
+          type: boolean
+    PatchedDeviceModelRequest:
+      type: object
+      properties:
+        brand:
+          type: integer
+        category:
+          type: integer
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        active:
+          type: boolean
     PatchedHubRequest:
       type: object
       properties:

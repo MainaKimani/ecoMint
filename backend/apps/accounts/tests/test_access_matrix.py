@@ -18,6 +18,7 @@ pytestmark = pytest.mark.django_db
 
 PUBLIC = "public"
 EVERYONE_SIGNED_IN = frozenset(SIGNED_IN)
+ACTIVE_ACCOUNTS = EVERYONE_SIGNED_IN - {"pending_rider"}
 
 ACCESS = {
     ("POST", "/api/v1/auth/sign-in"): PUBLIC,
@@ -38,6 +39,12 @@ ACCESS = {
     ("POST", "/api/v1/admin/hubs"): frozenset({"admin_ops", "admin_super"}),
     ("GET", "/api/v1/admin/hubs/<hub_id>"): frozenset({"admin_ops", "admin_super"}),
     ("PATCH", "/api/v1/admin/hubs/<hub_id>"): frozenset({"admin_ops", "admin_super"}),
+    ("GET", "/api/v1/catalogue"): ACTIVE_ACCOUNTS,
+    **{
+        (method, f"/api/v1/admin/catalogue/{kind}{suffix}"): frozenset({"admin_ops", "admin_super"})
+        for kind in ("categories", "brands", "models", "conditions")
+        for method, suffix in (("GET", ""), ("POST", ""), ("GET", "/<pk>"), ("PATCH", "/<pk>"))
+    },
 }
 
 METHODS = ("get", "post", "put", "patch", "delete")
