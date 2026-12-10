@@ -31,7 +31,18 @@ ACCESS = {
     ("POST", "/api/v1/auth/two-factor/verify"): PUBLIC,
     ("POST", "/api/v1/auth/invites/lookup"): PUBLIC,
     ("POST", "/api/v1/auth/invites/accept"): PUBLIC,
+    ("POST", "/api/v1/auth/rider-sign-up"): PUBLIC,
     ("GET", "/api/v1/me"): EVERYONE_SIGNED_IN,
+    ("GET", "/api/v1/rider/application"): frozenset({"rider", "pending_rider"}),
+    ("PUT", "/api/v1/rider/application"): frozenset({"rider", "pending_rider"}),
+    ("GET", "/api/v1/admin/rider-applications"): frozenset({"admin_ops", "admin_super"}),
+    ("GET", "/api/v1/admin/rider-applications/<pk>"): frozenset({"admin_ops", "admin_super"}),
+    ("POST", "/api/v1/admin/rider-applications/<pk>/approve"): frozenset(
+        {"admin_ops", "admin_super"}
+    ),
+    ("POST", "/api/v1/admin/rider-applications/<pk>/reject"): frozenset(
+        {"admin_ops", "admin_super"}
+    ),
     # Ops and Super; inviting an Admin is further limited to Super (tested in test_invites).
     ("POST", "/api/v1/admin/invites"): frozenset({"admin_ops", "admin_super"}),
     ("DELETE", "/api/v1/admin/invites/<invite_id>"): frozenset({"admin_ops", "admin_super"}),

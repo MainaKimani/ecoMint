@@ -4,6 +4,8 @@ from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
 
+from config.encryption import EncryptedTextField
+
 # E.164, e.g. +254712345678. Phones are not unique: a household may share one.
 phone_validator = RegexValidator(
     r"^\+[1-9]\d{7,14}$", "Enter the phone number in international form, e.g. +254712345678."
@@ -179,3 +181,63 @@ class RecoveryCode(models.Model):
 
     def __str__(self):
         return f"Recovery code for {self.user}"
+
+
+class RiderProfile(models.Model):
+    """A rider's application and the details EcoMint keeps about them.
+
+    The account exists from sign-up (status pending_approval); this row exists from the
+    first submitted application. Approving it makes the account active. Its primary
+    key is the user's id, so "rider 12" means the same thing everywhere.
+
+    National ID, licence and KRA PIN numbers are encrypted in the database (see
+    config/encryption.py). Document photos live in private storage, opened only through
+    5-minute links that Admins request.
+    """
+
+    class Status(models.TextChoices):
+        SUBMITTED = "submitted"  # waiting for an Admin
+        APPROVED = "approved"
+        REJECTED = "rejected"  # the rider may correct it and submit again
+
+    user = models.OneToOneField(
+        User, on_delete=models.CASCADE, primary_key=True, related_name="rider_profile"
+    )
+    status = models.CharField(max_length=9, choices=Status.choices)
+
+    # Where they live, as they describe it; Admins assign actual regions after approval.
+    home_area = models.CharField(max_length=80)
+    # Trip pay goes here. Often the account phone, but not necessarily.
+    mpesa_phone = models.CharField(max_length=16, validators=[phone_validator])
+    national_id_number = EncryptedTextField()
+    licence_number = EncryptedTextField()
+    kra_pin = EncryptedTextField(blank=True)  # optional at first
+
+    bike_make_model = models.CharField(max_length=80)
+    bike_plate = models.CharField(max_length=12)
+    bike_colour_year = models.CharField(max_length=40)
+    # The rider's own declaration; checked at the in-person induction.
+    bike_insured_with_carrier = models.BooleanField()
+
+    next_of_kin_name = models.CharField(max_length=150)
+    next_of_kin_relationship = models.CharField(max_length=40)
+    next_of_kin_phone = models.CharField(max_length=16, validators=[phone_validator])
+
+    # Storage keys of the uploaded photos (apps.uploads, purpose rider_document).
+    id_front_key = models.CharField(max_length=200)
+    id_back_key = models.CharField(max_length=200)
+    licence_key = models.CharField(max_length=200)
+    selfie_key = models.CharField(max_length=200)
+
+    # When they confirmed "these details and documents are mine and accurate".
+    declared_at = models.DateTimeField()
+    submitted_at = models.DateTimeField()
+    reviewed_by = models.ForeignKey(
+        User, on_delete=models.SET_NULL, null=True, blank=True, related_name="+"
+    )
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    # Shown to the rider, so written for them: what to fix before submitting again.
+    rejection_reason = models.TextField(blank=True)
+
+    def __str__(self):
+        return f"Rider {self.user} ({self.status})"

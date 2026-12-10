@@ -185,6 +185,7 @@ SPECTACULAR_SETTINGS = {
         "AdminRoleEnum": "apps.accounts.models.AdminProfile.AdminRole",
         "UserStatusEnum": "apps.accounts.models.User.Status",
         "PriceListStatusEnum": "apps.catalogue.models.PriceList.Status",
+        "RiderApplicationStatusEnum": "apps.accounts.models.RiderProfile.Status",
     },
 }
 

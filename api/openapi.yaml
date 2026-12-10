@@ -916,6 +916,108 @@ paths:
               schema:
                 $ref: '#/components/schemas/Schedule'
           description: ''
+  /api/v1/admin/rider-applications:
+    get:
+      operationId: admin_rider_applications_list
+      description: Oldest first, so the queue is worked in order.
+      parameters:
+      - in: query
+        name: status
+        schema:
+          type: string
+          enum:
+          - approved
+          - rejected
+          - submitted
+        description: Only applications in this state, e.g. submitted for the queue.
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/ApplicationSummary'
+          description: ''
+  /api/v1/admin/rider-applications/{id}:
+    get:
+      operationId: admin_rider_applications_retrieve
+      description: Full application with ID numbers and 5-minute document links. Audited.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationDetail'
+          description: ''
+  /api/v1/admin/rider-applications/{id}/approve:
+    post:
+      operationId: admin_rider_applications_approve_create
+      description: Approve and activate the rider. 409 `not_under_review` unless submitted.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationSummary'
+          description: ''
+  /api/v1/admin/rider-applications/{id}/reject:
+    post:
+      operationId: admin_rider_applications_reject_create
+      description: Turn the application back with a reason the rider sees.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RejectRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ApplicationSummary'
+          description: ''
   /api/v1/admin/schedules/{id}:
     patch:
       operationId: admin_schedules_partial_update
@@ -1084,6 +1186,35 @@ paths:
       - {}
       responses:
         '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenPair'
+          description: ''
+  /api/v1/auth/rider-sign-up:
+    post:
+      operationId: auth_rider_sign_up_create
+      description: |-
+        "Become a Rider": creates an account waiting for approval and signs it in, so
+        the app can go straight on to the application.
+      tags:
+      - auth
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderSignUpRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RiderSignUpRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RiderSignUpRequest'
+        required: true
+      security:
+      - {}
+      responses:
+        '201':
           content:
             application/json:
               schema:
@@ -1279,6 +1410,49 @@ paths:
               schema:
                 $ref: '#/components/schemas/Lookup'
           description: ''
+  /api/v1/rider/application:
+    get:
+      operationId: rider_application_retrieve
+      description: 404 `not_found` until the first application is submitted.
+      tags:
+      - rider
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnApplication'
+          description: ''
+    put:
+      operationId: rider_application_update
+      description: |-
+        Submit the application, or a corrected one after a rejection. 409
+        `application_under_review` or `already_approved` otherwise.
+      tags:
+      - rider
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RiderApplicationRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RiderApplicationRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RiderApplicationRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/OwnApplication'
+          description: ''
   /api/v1/uploads:
     post:
       operationId: uploads_create
@@ -1320,6 +1494,146 @@ components:
         * `ops` - Ops
         * `finance` - Finance
         * `super` - Super
+    ApplicationDetail:
+      type: object
+      description: |-
+        Everything an Admin needs to decide, including the decrypted numbers and links to
+        the document photos. Opening it is audited (riders.record_viewed).
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        home_area:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RiderApplicationStatusEnum'
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        mpesa_phone:
+          type: string
+          readOnly: true
+        national_id_number:
+          type: string
+          readOnly: true
+        licence_number:
+          type: string
+          readOnly: true
+        kra_pin:
+          type: string
+          readOnly: true
+        bike_make_model:
+          type: string
+          readOnly: true
+        bike_plate:
+          type: string
+          readOnly: true
+        bike_colour_year:
+          type: string
+          readOnly: true
+        bike_insured_with_carrier:
+          type: boolean
+          readOnly: true
+        next_of_kin_name:
+          type: string
+          readOnly: true
+        next_of_kin_relationship:
+          type: string
+          readOnly: true
+        next_of_kin_phone:
+          type: string
+          readOnly: true
+        declared_at:
+          type: string
+          format: date-time
+          readOnly: true
+        documents:
+          allOf:
+          - $ref: '#/components/schemas/DocumentLinks'
+          readOnly: true
+        reviewed_by:
+          type: string
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        rejection_reason:
+          type: string
+          readOnly: true
+      required:
+      - bike_colour_year
+      - bike_insured_with_carrier
+      - bike_make_model
+      - bike_plate
+      - declared_at
+      - documents
+      - email
+      - home_area
+      - id
+      - kra_pin
+      - licence_number
+      - mpesa_phone
+      - name
+      - national_id_number
+      - next_of_kin_name
+      - next_of_kin_phone
+      - next_of_kin_relationship
+      - phone
+      - rejection_reason
+      - reviewed_at
+      - reviewed_by
+      - status
+      - submitted_at
+    ApplicationSummary:
+      type: object
+      description: One row of the Admin's application list.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          readOnly: true
+        email:
+          type: string
+          readOnly: true
+        phone:
+          type: string
+          readOnly: true
+        home_area:
+          type: string
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RiderApplicationStatusEnum'
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - email
+      - home_area
+      - id
+      - name
+      - phone
+      - status
+      - submitted_at
     AreaInterestRequest:
       type: object
       properties:
@@ -1687,6 +2001,27 @@ components:
       - brand
       - category
       - name
+    DocumentLinks:
+      type: object
+      description: Links that open each photo for 5 minutes.
+      properties:
+        id_front:
+          type: string
+          format: uri
+        id_back:
+          type: string
+          format: uri
+        licence:
+          type: string
+          format: uri
+        selfie:
+          type: string
+          format: uri
+      required:
+      - id_back
+      - id_front
+      - licence
+      - selfie
     ExtraDayRequest:
       type: object
       description: A one-off day. The cutoff is given as a time, since extra days
@@ -2095,6 +2430,65 @@ components:
           $ref: '#/components/schemas/DayHoursRequest'
         sun:
           $ref: '#/components/schemas/DayHoursRequest'
+    OwnApplication:
+      type: object
+      description: |-
+        The rider's view of their own application. ID, licence and KRA numbers are not
+        sent back: the phone already had them, and a stolen session shouldn't reveal them.
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/RiderApplicationStatusEnum'
+          readOnly: true
+        rejection_reason:
+          type: string
+          readOnly: true
+        submitted_at:
+          type: string
+          format: date-time
+          readOnly: true
+        reviewed_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        home_area:
+          type: string
+          readOnly: true
+        mpesa_phone:
+          type: string
+          readOnly: true
+        bike_make_model:
+          type: string
+          readOnly: true
+        bike_plate:
+          type: string
+          readOnly: true
+        bike_colour_year:
+          type: string
+          readOnly: true
+        next_of_kin_name:
+          type: string
+          readOnly: true
+        next_of_kin_relationship:
+          type: string
+          readOnly: true
+        next_of_kin_phone:
+          type: string
+          readOnly: true
+      required:
+      - bike_colour_year
+      - bike_make_model
+      - bike_plate
+      - home_area
+      - mpesa_phone
+      - next_of_kin_name
+      - next_of_kin_phone
+      - next_of_kin_relationship
+      - rejection_reason
+      - reviewed_at
+      - status
+      - submitted_at
     PasswordResetConfirmRequest:
       type: object
       properties:
@@ -2445,6 +2839,138 @@ components:
       - boundary
       - hub
       - name
+    RejectRequest:
+      type: object
+      properties:
+        reason:
+          type: string
+          minLength: 1
+          description: 'Shown to the rider: say what to fix before reapplying.'
+          maxLength: 500
+      required:
+      - reason
+    RiderApplicationRequest:
+      type: object
+      description: |-
+        What a rider submits. The whole application is sent at once (the app keeps the
+        multi-step form on the phone until the final "Submit").
+      properties:
+        home_area:
+          type: string
+          minLength: 1
+          maxLength: 80
+        mpesa_phone:
+          type: string
+          minLength: 1
+          pattern: ^\+[1-9]\d{7,14}$
+          maxLength: 16
+        national_id_number:
+          type: string
+          minLength: 1
+          pattern: ^\d{6,9}$
+        licence_number:
+          type: string
+          minLength: 1
+          pattern: ^[A-Za-z0-9]{5,20}$
+        kra_pin:
+          oneOf:
+          - type: string
+            pattern: ^[AP]\d{9}[A-Z]$
+          - type: string
+            maxLength: 0
+        bike_make_model:
+          type: string
+          minLength: 1
+          maxLength: 80
+        bike_plate:
+          type: string
+          minLength: 1
+          maxLength: 12
+        bike_colour_year:
+          type: string
+          minLength: 1
+          maxLength: 40
+        bike_insured_with_carrier:
+          type: boolean
+        next_of_kin_name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        next_of_kin_relationship:
+          type: string
+          minLength: 1
+          maxLength: 40
+        next_of_kin_phone:
+          type: string
+          minLength: 1
+          pattern: ^\+[1-9]\d{7,14}$
+          maxLength: 16
+        id_front_key:
+          type: string
+          minLength: 1
+        id_back_key:
+          type: string
+          minLength: 1
+        licence_key:
+          type: string
+          minLength: 1
+        selfie_key:
+          type: string
+          minLength: 1
+        declaration:
+          type: boolean
+          writeOnly: true
+      required:
+      - bike_colour_year
+      - bike_insured_with_carrier
+      - bike_make_model
+      - bike_plate
+      - declaration
+      - home_area
+      - id_back_key
+      - id_front_key
+      - licence_key
+      - licence_number
+      - mpesa_phone
+      - national_id_number
+      - next_of_kin_name
+      - next_of_kin_phone
+      - next_of_kin_relationship
+      - selfie_key
+    RiderApplicationStatusEnum:
+      enum:
+      - submitted
+      - approved
+      - rejected
+      type: string
+      description: |-
+        * `submitted` - Submitted
+        * `approved` - Approved
+        * `rejected` - Rejected
+    RiderSignUpRequest:
+      type: object
+      description: Riders use only the app, so sign-up always issues mobile tokens.
+      properties:
+        email:
+          type: string
+          format: email
+          minLength: 1
+        password:
+          type: string
+          minLength: 1
+        name:
+          type: string
+          minLength: 1
+          maxLength: 150
+        phone:
+          type: string
+          minLength: 1
+          pattern: ^\+[1-9]\d{7,14}$
+      required:
+      - email
+      - name
+      - password
+      - phone
     Schedule:
       type: object
       properties:

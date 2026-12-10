@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import views
+from . import rider_views, views
 
 urlpatterns = [
     path("auth/sign-in", views.SignInView.as_view()),
@@ -16,4 +16,13 @@ urlpatterns = [
     path("me", views.MeView.as_view()),
     path("admin/invites", views.AdminInviteListView.as_view()),
     path("admin/invites/<int:invite_id>", views.AdminInviteDetailView.as_view()),
+    path("auth/rider-sign-up", rider_views.RiderSignUpView.as_view()),
+    path("rider/application", rider_views.OwnApplicationView.as_view()),
+    path("admin/rider-applications", rider_views.AdminApplicationList.as_view()),
+    path("admin/rider-applications/<int:pk>", rider_views.AdminApplicationDetail.as_view()),
+    path(
+        "admin/rider-applications/<int:pk>/approve",
+        rider_views.AdminApplicationApprove.as_view(),
+    ),
+    path("admin/rider-applications/<int:pk>/reject", rider_views.AdminApplicationReject.as_view()),
 ]

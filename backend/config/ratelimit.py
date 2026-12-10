@@ -35,6 +35,9 @@ CODE_CHECK_ACCOUNT = Limit("code_check_account", 10, 15 * 60)
 CODE_CHECK_IP = Limit("code_check_ip", 30, 5 * 60)
 # Using one-time links (invite lookup/accept, password reset confirm) from one IP.
 LINK_IP = Limit("link_ip", 30, 60 * 60)
+# New accounts from one IP. Generous because a whole estate may share one mobile
+# network address; it stops scripted mass sign-ups, not people.
+SIGN_UP_IP = Limit("sign_up_ip", 20, 60 * 60)
 
 
 class TooManyAttempts(Throttled):

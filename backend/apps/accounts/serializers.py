@@ -58,11 +58,12 @@ class MeSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
-def validate_new_password(password: str, user: User) -> None:
+def validate_new_password(password: str, user: User, field: str = "new_password") -> None:
+    """Django's password rules, reported against `field` in the API's error shape."""
     try:
         password_validation.validate_password(password, user)
     except DjangoValidationError as exc:
-        raise serializers.ValidationError({"new_password": list(exc.messages)}) from exc
+        raise serializers.ValidationError({field: list(exc.messages)}) from exc
 
 
 class ChallengeSerializer(serializers.Serializer):
