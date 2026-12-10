@@ -84,6 +84,17 @@ ACCESS = {
     ("POST", "/api/v1/admin/riders/<rider_id>/rate-agreements"): frozenset(
         {"admin_ops", "admin_super"}
     ),
+    **{
+        key: frozenset({"admin_ops", "admin_super"})
+        for key in (
+            ("GET", "/api/v1/admin/kit"),
+            ("POST", "/api/v1/admin/kit"),
+            ("GET", "/api/v1/admin/kit/<pk>"),
+            ("PATCH", "/api/v1/admin/kit/<pk>"),
+            ("POST", "/api/v1/admin/kit/<pk>/issue"),
+            ("POST", "/api/v1/admin/kit/<pk>/return"),
+        )
+    },
     ("GET", "/api/v1/admin/rate-agreements/<pk>"): frozenset({"admin_ops", "admin_super"}),
     ("DELETE", "/api/v1/admin/rate-agreements/<pk>"): frozenset({"admin_ops", "admin_super"}),
     **{

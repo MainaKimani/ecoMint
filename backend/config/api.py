@@ -56,3 +56,15 @@ def exception_handler(exc, context):
 
     response.data = {"error": error}
     return response
+
+
+def int_param(request, name: str) -> int | None:
+    """An optional whole-number query parameter, e.g. ?rider=12. A malformed value is a
+    400 in the usual shape rather than a database error."""
+    raw = request.query_params.get(name)
+    if raw in (None, ""):
+        return None
+    try:
+        return int(raw)
+    except ValueError:
+        raise ApiError("invalid", f"{name} must be a whole number.") from None
