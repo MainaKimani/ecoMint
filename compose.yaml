@@ -42,12 +42,18 @@ services:
       retries: 30
 
   minio:
-    image: docker.io/minio/minio:latest
+    # Built from the final MinIO release: no free images exist any more. Local only;
+    # see infra/docker/minio.Dockerfile.
+    build:
+      context: .
+      dockerfile: infra/docker/minio.Dockerfile
+    image: ecomint-minio:dev
     command: server /data --console-address ":9001"
     environment:
       MINIO_ROOT_USER: ecomint
       MINIO_ROOT_PASSWORD: ecomint-dev
-    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+    # Host ports 9100/9101, not 9000/9001, so another local MinIO can keep its ports.
+    ports: ["127.0.0.1:9100:9000", "127.0.0.1:9101:9001"]
     volumes: [minio-data:/data]
 
   api:
