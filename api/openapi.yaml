@@ -675,6 +675,103 @@ paths:
               schema:
                 $ref: '#/components/schemas/PriceList'
           description: ''
+  /api/v1/admin/regions:
+    get:
+      operationId: admin_regions_list
+      description: Every region, switched off ones included.
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Region'
+          description: ''
+    post:
+      operationId: admin_regions_create
+      description: Create a region. Refused with 409 `region_overlap` if it overlaps
+        another.
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RegionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RegionRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Region'
+          description: ''
+  /api/v1/admin/regions/{id}:
+    get:
+      operationId: admin_regions_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Region'
+          description: ''
+    patch:
+      operationId: admin_regions_partial_update
+      description: |-
+        Rename, redraw, change hub or switch on/off. Redrawing is checked for
+        overlaps like a new region.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedRegionRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedRegionRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedRegionRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Region'
+          description: ''
   /api/v1/auth/invites/accept:
     post:
       operationId: auth_invites_accept_create
@@ -948,6 +1045,62 @@ paths:
               schema:
                 $ref: '#/components/schemas/Me'
           description: ''
+  /api/v1/regions/interest:
+    post:
+      operationId: regions_interest_create
+      description: 'Any active account: "notify me when you''re in my area".'
+      tags:
+      - regions
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AreaInterestRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AreaInterestRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AreaInterestRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          description: No response body
+  /api/v1/regions/lookup:
+    get:
+      operationId: regions_lookup_retrieve
+      description: Any active account. Minters use it to start a booking from their
+        pin.
+      parameters:
+      - in: query
+        name: lat
+        schema:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        required: true
+      - in: query
+        name: lng
+        schema:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+        required: true
+      tags:
+      - regions
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Lookup'
+          description: ''
 components:
   schemas:
     AdminRoleEnum:
@@ -960,6 +1113,21 @@ components:
         * `ops` - Ops
         * `finance` - Finance
         * `super` - Super
+    AreaInterestRequest:
+      type: object
+      properties:
+        location:
+          $ref: '#/components/schemas/LatLngRequest'
+        email:
+          type: string
+          format: email
+          minLength: 1
+        area_name:
+          type: string
+          maxLength: 120
+      required:
+      - email
+      - location
     BlankEnum:
       enum:
       - ''
@@ -1248,6 +1416,34 @@ components:
       - brand
       - category
       - name
+    GeoJsonArea:
+      type: object
+      description: |-
+        GeoJSON geometry, as map drawing tools produce it. Coordinates are
+        [longitude, latitude], GeoJSON's order.
+      properties:
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        coordinates:
+          type: array
+          items: {}
+      required:
+      - coordinates
+      - type
+    GeoJsonAreaRequest:
+      type: object
+      description: |-
+        GeoJSON geometry, as map drawing tools produce it. Coordinates are
+        [longitude, latitude], GeoJSON's order.
+      properties:
+        type:
+          $ref: '#/components/schemas/TypeEnum'
+        coordinates:
+          type: array
+          items: {}
+      required:
+      - coordinates
+      - type
     Hub:
       type: object
       properties:
@@ -1478,6 +1674,53 @@ components:
       - entries
       - min_pickup_value_kes
       - version
+    Lookup:
+      type: object
+      description: |-
+        The region at a pin. `region` is null outside every region that is taking
+        bookings: the app then offers "notify me".
+      properties:
+        region:
+          allOf:
+          - $ref: '#/components/schemas/LookupRegion'
+          nullable: true
+      required:
+      - region
+    LookupHub:
+      type: object
+      description: The hub a region's pickups go to, as the Minter sees it.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        address:
+          type: string
+          maxLength: 255
+        location:
+          $ref: '#/components/schemas/LatLng'
+      required:
+      - address
+      - id
+      - location
+      - name
+    LookupRegion:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        hub:
+          $ref: '#/components/schemas/LookupHub'
+      required:
+      - hub
+      - id
+      - name
     Me:
       type: object
       properties:
@@ -1676,6 +1919,19 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+    PatchedRegionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        boundary:
+          $ref: '#/components/schemas/GeoJsonAreaRequest'
+        hub:
+          type: integer
+        active:
+          type: boolean
     PriceEntry:
       type: object
       properties:
@@ -1817,6 +2073,43 @@ components:
         refresh:
           type: string
           minLength: 1
+    Region:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 80
+        boundary:
+          $ref: '#/components/schemas/GeoJsonArea'
+        hub:
+          type: integer
+        active:
+          type: boolean
+      required:
+      - boundary
+      - hub
+      - id
+      - name
+    RegionRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 80
+        boundary:
+          $ref: '#/components/schemas/GeoJsonAreaRequest'
+        hub:
+          type: integer
+        active:
+          type: boolean
+      required:
+      - boundary
+      - hub
+      - name
     SignInRequest:
       type: object
       properties:
@@ -1895,6 +2188,14 @@ components:
       required:
       - access
       - recovery_codes
+    TypeEnum:
+      enum:
+      - Polygon
+      - MultiPolygon
+      type: string
+      description: |-
+        * `Polygon` - Polygon
+        * `MultiPolygon` - MultiPolygon
     UserRoleEnum:
       enum:
       - minter
