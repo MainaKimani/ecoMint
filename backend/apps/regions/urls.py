@@ -7,4 +7,8 @@ urlpatterns = [
     path("regions/interest", views.AreaInterestView.as_view()),
     path("admin/regions", views.AdminRegionList.as_view()),
     path("admin/regions/<int:pk>", views.AdminRegionDetail.as_view()),
+    path("admin/regions/<int:pk>/schedules", views.AdminScheduleList.as_view()),
+    path("admin/schedules/<int:pk>", views.AdminScheduleDetail.as_view()),
+    path("admin/regions/<int:pk>/collection-days", views.AdminCollectionDayList.as_view()),
+    path("admin/collection-days/<int:pk>", views.AdminCollectionDayDetail.as_view()),
 ]

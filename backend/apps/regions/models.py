@@ -49,3 +49,79 @@ class AreaInterest(models.Model):
 
     def __str__(self):
         return f"{self.email} ({self.area_name or 'unnamed area'})"
+
+
+class Weekday(models.TextChoices):
+    """Same day names as hub opening hours. Order matters: index = date.weekday()."""
+
+    MON = "mon"
+    TUE = "tue"
+    WED = "wed"
+    THU = "thu"
+    FRI = "fri"
+    SAT = "sat"
+    SUN = "sun"
+
+
+WEEKDAY_ORDER = [day.value for day in Weekday]
+
+
+class CollectionSchedule(models.Model):
+    """A region's regular collection day, e.g. Ruaka every Wednesday 9 am–5 pm,
+    booking closes 15 hours before (6 pm on Tuesday). Collection days are generated
+    from these, see regions.schedules."""
+
+    region = models.ForeignKey(Region, on_delete=models.CASCADE, related_name="schedules")
+    weekday = models.CharField(max_length=3, choices=Weekday.choices)
+    # Local (Nairobi) times: the window the rider visits in.
+    window_start = models.TimeField()
+    window_end = models.TimeField()
+    # Booking closes this many hours before window_start. That is when the day's
+    # pickups become the rider's trip.
+    cutoff_hours_before = models.PositiveSmallIntegerField()
+    active = models.BooleanField(default=True)
+
+    class Meta:
+        ordering = ["region", "weekday"]
+        constraints = [
+            # Two schedules on one weekday would make two collection days on one date.
+            models.UniqueConstraint(fields=["region", "weekday"], name="schedule_one_per_weekday")
+        ]
+
+    def __str__(self):
+        return f"{self.region} every {self.get_weekday_display()}"
+
+
+class CollectionDay(models.Model):
+    """One date a region is collected, which Minters book onto. Made from a schedule,
+    or added by an Admin as a one-off extra. A pickup is booked onto exactly one."""
+
+    class Status(models.TextChoices):
+        OPEN = "open"
+        CLOSED = "closed"  # set when the cutoff turns the day's pickups into trips
+        SKIPPED = "skipped"  # an Admin cancelled it, e.g. a public holiday
+
+    class Source(models.TextChoices):
+        SCHEDULE = "schedule"
+        EXTRA = "extra"
+
+    region = models.ForeignKey(Region, on_delete=models.CASCADE, related_name="collection_days")
+    date = models.DateField()
+    # Copied from the schedule when the day is made, so a later schedule change
+    # doesn't silently move a day Minters have already booked.
+    window_start = models.TimeField()
+    window_end = models.TimeField()
+    cutoff_at = models.DateTimeField()
+    status = models.CharField(max_length=7, choices=Status.choices, default=Status.OPEN)
+    source = models.CharField(max_length=8, choices=Source.choices)
+
+    class Meta:
+        ordering = ["date"]
+        constraints = [
+            # One collection per region per date; also lets the nightly job insert
+            # "if missing" safely while an Admin edits the schedule.
+            models.UniqueConstraint(fields=["region", "date"], name="collection_day_one_per_date")
+        ]
+
+    def __str__(self):
+        return f"{self.region} {self.date} ({self.status})"

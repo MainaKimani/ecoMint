@@ -184,7 +184,7 @@ def test_lookup_finds_nothing_where_no_region_takes_bookings(
     hub.active = hub_active
     hub.save()
 
-    assert lookup(minter, pin).json() == {"region": None}
+    assert lookup(minter, pin).json() == {"region": None, "collection_days": []}
 
 
 def test_lookup_needs_a_valid_pin(minter):

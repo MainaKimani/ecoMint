@@ -391,6 +391,38 @@ paths:
               schema:
                 $ref: '#/components/schemas/DeviceModel'
           description: ''
+  /api/v1/admin/collection-days/{id}:
+    patch:
+      operationId: admin_collection_days_partial_update
+      description: Skip a day or reopen a skipped one, until its booking cutoff.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedDayStatusRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedDayStatusRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedDayStatusRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionDay'
+          description: ''
   /api/v1/admin/hubs:
     get:
       operationId: admin_hubs_list
@@ -771,6 +803,152 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/Region'
+          description: ''
+  /api/v1/admin/regions/{id}/collection-days:
+    get:
+      operationId: admin_regions_collection_days_list
+      description: A region's collection days from today on, skipped ones included.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CollectionDay'
+          description: ''
+    post:
+      operationId: admin_regions_collection_days_create
+      description: Add a one-off extra day. 409 `day_exists` if the date already has
+        one.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ExtraDayRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ExtraDayRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ExtraDayRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CollectionDay'
+          description: ''
+  /api/v1/admin/regions/{id}/schedules:
+    get:
+      operationId: admin_regions_schedules_list
+      description: A region's weekly collection schedules.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Schedule'
+          description: ''
+    post:
+      operationId: admin_regions_schedules_create
+      description: Add a weekly day. The region's bookable days are rebuilt straight
+        away.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ScheduleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/ScheduleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/ScheduleRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
+          description: ''
+  /api/v1/admin/schedules/{id}:
+    patch:
+      operationId: admin_schedules_partial_update
+      description: |-
+        Change or switch off a schedule. Its future open days are rebuilt; skipped
+        and extra days stay as they are. Schedules are switched off, never deleted.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedScheduleRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedScheduleRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedScheduleRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Schedule'
           description: ''
   /api/v1/auth/invites/accept:
     post:
@@ -1313,6 +1491,54 @@ components:
       description: |-
         * `mobile` - mobile
         * `console` - console
+    CollectionDay:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        date:
+          type: string
+          format: date
+          readOnly: true
+        window_start:
+          type: string
+          format: time
+          readOnly: true
+        window_end:
+          type: string
+          format: time
+          readOnly: true
+        cutoff_at:
+          type: string
+          format: date-time
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/CollectionDayStatusEnum'
+          readOnly: true
+        source:
+          allOf:
+          - $ref: '#/components/schemas/SourceEnum'
+          readOnly: true
+      required:
+      - cutoff_at
+      - date
+      - id
+      - source
+      - status
+      - window_end
+      - window_start
+    CollectionDayStatusEnum:
+      enum:
+      - open
+      - closed
+      - skipped
+      type: string
+      description: |-
+        * `open` - Open
+        * `closed` - Closed
+        * `skipped` - Skipped
     ConditionGrade:
       type: object
       properties:
@@ -1379,6 +1605,14 @@ components:
       required:
       - close
       - open
+    DayStatusStatusEnum:
+      enum:
+      - open
+      - skipped
+      type: string
+      description: |-
+        * `open` - open
+        * `skipped` - skipped
     DeviceModel:
       type: object
       properties:
@@ -1416,6 +1650,28 @@ components:
       - brand
       - category
       - name
+    ExtraDayRequest:
+      type: object
+      description: A one-off day. The cutoff is given as a time, since extra days
+        follow no rule.
+      properties:
+        date:
+          type: string
+          format: date
+        window_start:
+          type: string
+          format: time
+        window_end:
+          type: string
+          format: time
+        cutoff_at:
+          type: string
+          format: date-time
+      required:
+      - cutoff_at
+      - date
+      - window_end
+      - window_start
     GeoJsonArea:
       type: object
       description: |-
@@ -1677,14 +1933,22 @@ components:
     Lookup:
       type: object
       description: |-
-        The region at a pin. `region` is null outside every region that is taking
-        bookings: the app then offers "notify me".
+        The region at a pin and the days a Minter can book there, soonest first (the
+        first is the default; the Minter may pick a later one). `region` is null and
+        `collection_days` empty outside every region that is taking bookings: the app
+        then offers "notify me".
       properties:
         region:
           allOf:
           - $ref: '#/components/schemas/LookupRegion'
           nullable: true
+        collection_days:
+          type: array
+          items:
+            $ref: '#/components/schemas/CollectionDay'
+          readOnly: true
       required:
+      - collection_days
       - region
     LookupHub:
       type: object
@@ -1873,6 +2137,17 @@ components:
           minimum: 0
         active:
           type: boolean
+    PatchedDayStatusRequest:
+      type: object
+      properties:
+        status:
+          allOf:
+          - $ref: '#/components/schemas/DayStatusStatusEnum'
+          description: |-
+            skipped cancels the day; open restores a skipped one.
+
+            * `open` - open
+            * `skipped` - skipped
     PatchedDeviceModelRequest:
       type: object
       properties:
@@ -1930,6 +2205,24 @@ components:
           $ref: '#/components/schemas/GeoJsonAreaRequest'
         hub:
           type: integer
+        active:
+          type: boolean
+    PatchedScheduleRequest:
+      type: object
+      properties:
+        weekday:
+          $ref: '#/components/schemas/WeekdayEnum'
+        window_start:
+          type: string
+          format: time
+        window_end:
+          type: string
+          format: time
+        cutoff_hours_before:
+          type: integer
+          maximum: 168
+          minimum: 0
+          description: Booking closes this long before the window.
         active:
           type: boolean
     PriceEntry:
@@ -2110,6 +2403,60 @@ components:
       - boundary
       - hub
       - name
+    Schedule:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        region:
+          type: integer
+          readOnly: true
+        weekday:
+          $ref: '#/components/schemas/WeekdayEnum'
+        window_start:
+          type: string
+          format: time
+        window_end:
+          type: string
+          format: time
+        cutoff_hours_before:
+          type: integer
+          maximum: 168
+          minimum: 0
+          description: Booking closes this long before the window.
+        active:
+          type: boolean
+      required:
+      - cutoff_hours_before
+      - id
+      - region
+      - weekday
+      - window_end
+      - window_start
+    ScheduleRequest:
+      type: object
+      properties:
+        weekday:
+          $ref: '#/components/schemas/WeekdayEnum'
+        window_start:
+          type: string
+          format: time
+        window_end:
+          type: string
+          format: time
+        cutoff_hours_before:
+          type: integer
+          maximum: 168
+          minimum: 0
+          description: Booking closes this long before the window.
+        active:
+          type: boolean
+      required:
+      - cutoff_hours_before
+      - weekday
+      - window_end
+      - window_start
     SignInRequest:
       type: object
       properties:
@@ -2147,6 +2494,14 @@ components:
         challenge:
           type: string
           description: Valid for 5 minutes
+    SourceEnum:
+      enum:
+      - schedule
+      - extra
+      type: string
+      description: |-
+        * `schedule` - Schedule
+        * `extra` - Extra
     TokenPair:
       type: object
       properties:
@@ -2220,6 +2575,24 @@ components:
         * `pending_approval` - Pending Approval
         * `suspended` - Suspended
         * `deleted` - Deleted
+    WeekdayEnum:
+      enum:
+      - mon
+      - tue
+      - wed
+      - thu
+      - fri
+      - sat
+      - sun
+      type: string
+      description: |-
+        * `mon` - Mon
+        * `tue` - Tue
+        * `wed` - Wed
+        * `thu` - Thu
+        * `fri` - Fri
+        * `sat` - Sat
+        * `sun` - Sun
   securitySchemes:
     jwtAuth:
       type: http

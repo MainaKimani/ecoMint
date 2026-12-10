@@ -4,6 +4,7 @@ import os
 from datetime import timedelta
 from pathlib import Path
 
+from celery.schedules import crontab
 from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent.parent
@@ -190,6 +191,14 @@ CELERY_BROKER_URL = REDIS_URL
 CELERY_TASK_ACKS_LATE = True
 CELERY_TASK_REJECT_ON_WORKER_LOST = True
 CELERY_TIMEZONE = TIME_ZONE
+# Periodic jobs, run by the `beat` service. Times are Nairobi time (CELERY_TIMEZONE).
+CELERY_BEAT_SCHEDULE = {
+    # After midnight, so each night one more day of the 8-week horizon becomes bookable.
+    "fill-collection-days": {
+        "task": "apps.regions.tasks.fill_collection_days",
+        "schedule": crontab(hour=0, minute=30),
+    },
+}
 
 LOGGING = {
     "version": 1,

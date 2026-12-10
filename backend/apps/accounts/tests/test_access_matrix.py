@@ -51,6 +51,12 @@ ACCESS = {
     ("POST", "/api/v1/admin/regions"): frozenset({"admin_ops", "admin_super"}),
     ("GET", "/api/v1/admin/regions/<pk>"): frozenset({"admin_ops", "admin_super"}),
     ("PATCH", "/api/v1/admin/regions/<pk>"): frozenset({"admin_ops", "admin_super"}),
+    ("GET", "/api/v1/admin/regions/<pk>/schedules"): frozenset({"admin_ops", "admin_super"}),
+    ("POST", "/api/v1/admin/regions/<pk>/schedules"): frozenset({"admin_ops", "admin_super"}),
+    ("PATCH", "/api/v1/admin/schedules/<pk>"): frozenset({"admin_ops", "admin_super"}),
+    ("GET", "/api/v1/admin/regions/<pk>/collection-days"): frozenset({"admin_ops", "admin_super"}),
+    ("POST", "/api/v1/admin/regions/<pk>/collection-days"): frozenset({"admin_ops", "admin_super"}),
+    ("PATCH", "/api/v1/admin/collection-days/<pk>"): frozenset({"admin_ops", "admin_super"}),
     **{
         (method, f"/api/v1/admin/price-lists{suffix}"): frozenset({"admin_ops", "admin_super"})
         for method, suffix in (

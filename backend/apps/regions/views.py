@@ -1,4 +1,5 @@
 from django.contrib.gis.geos import Point
+from django.utils import timezone
 from drf_spectacular.utils import extend_schema
 from rest_framework import status
 from rest_framework.response import Response
@@ -8,9 +9,9 @@ from apps.accounts.models import AdminProfile
 from apps.accounts.permissions import IsAdmin
 from config.api import ApiError
 
+from . import schedules, services
 from . import serializers as s
-from . import services
-from .models import Region
+from .models import CollectionDay, CollectionSchedule, Region
 
 # Drawing regions and linking them to hubs is an operations job: Ops and Super admins.
 ManagesRegions = IsAdmin(AdminProfile.AdminRole.OPS)
@@ -34,14 +35,19 @@ class AdminRegionList(APIView):
         return Response(s.RegionSerializer(region).data, status=status.HTTP_201_CREATED)
 
 
+def _get(model, pk: int, label: str):
+    """The row or a 404 in the API's error shape."""
+    obj = model.objects.filter(pk=pk).first()
+    if obj is None:
+        raise ApiError("not_found", f"{label} not found.", 404)
+    return obj
+
+
 class AdminRegionDetail(APIView):
     permission_classes = [ManagesRegions]
 
     def _region(self, pk: int) -> Region:
-        region = Region.objects.filter(pk=pk).first()
-        if region is None:
-            raise ApiError("not_found", "Region not found.", 404)
-        return region
+        return _get(Region, pk, "Region")
 
     @extend_schema(responses=s.RegionSerializer)
     def get(self, request, pk: int):
@@ -83,3 +89,71 @@ class AreaInterestView(APIView):
             user=request.user,
         )
         return Response(status=status.HTTP_201_CREATED)
+
+
+class AdminScheduleList(APIView):
+    """A region's weekly collection schedules."""
+
+    permission_classes = [ManagesRegions]
+
+    @extend_schema(responses=s.ScheduleSerializer(many=True))
+    def get(self, request, pk: int):
+        region = _get(Region, pk, "Region")
+        return Response(s.ScheduleSerializer(region.schedules.all(), many=True).data)
+
+    @extend_schema(request=s.ScheduleSerializer, responses={201: s.ScheduleSerializer})
+    def post(self, request, pk: int):
+        """Add a weekly day. The region's bookable days are rebuilt straight away."""
+        region = _get(Region, pk, "Region")
+        data = s.ScheduleSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        schedule = schedules.create_schedule(region, request.user, request, **data.validated_data)
+        return Response(s.ScheduleSerializer(schedule).data, status=status.HTTP_201_CREATED)
+
+
+class AdminScheduleDetail(APIView):
+    permission_classes = [ManagesRegions]
+
+    @extend_schema(request=s.ScheduleSerializer(partial=True), responses=s.ScheduleSerializer)
+    def patch(self, request, pk: int):
+        """Change or switch off a schedule. Its future open days are rebuilt; skipped
+        and extra days stay as they are. Schedules are switched off, never deleted."""
+        schedule = _get(CollectionSchedule, pk, "Schedule")
+        data = s.ScheduleSerializer(schedule, data=request.data, partial=True)
+        data.is_valid(raise_exception=True)
+        schedule = schedules.update_schedule(schedule, request.user, request, **data.validated_data)
+        return Response(s.ScheduleSerializer(schedule).data)
+
+
+class AdminCollectionDayList(APIView):
+    """A region's collection days from today on, skipped ones included."""
+
+    permission_classes = [ManagesRegions]
+
+    @extend_schema(responses=s.CollectionDaySerializer(many=True))
+    def get(self, request, pk: int):
+        region = _get(Region, pk, "Region")
+        days = region.collection_days.filter(date__gte=timezone.localdate())
+        return Response(s.CollectionDaySerializer(days, many=True).data)
+
+    @extend_schema(request=s.ExtraDaySerializer, responses={201: s.CollectionDaySerializer})
+    def post(self, request, pk: int):
+        """Add a one-off extra day. 409 `day_exists` if the date already has one."""
+        region = _get(Region, pk, "Region")
+        data = s.ExtraDaySerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        day = schedules.add_extra_day(region, request.user, request, **data.validated_data)
+        return Response(s.CollectionDaySerializer(day).data, status=status.HTTP_201_CREATED)
+
+
+class AdminCollectionDayDetail(APIView):
+    permission_classes = [ManagesRegions]
+
+    @extend_schema(request=s.DayStatusSerializer, responses=s.CollectionDaySerializer)
+    def patch(self, request, pk: int):
+        """Skip a day or reopen a skipped one, until its booking cutoff."""
+        day = _get(CollectionDay, pk, "Collection day")
+        data = s.DayStatusSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        day = schedules.set_day_status(day, data.validated_data["status"], request.user, request)
+        return Response(s.CollectionDaySerializer(day).data)
