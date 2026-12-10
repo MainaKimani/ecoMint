@@ -3,6 +3,97 @@ info:
   title: EcoMint API
   version: 1.0.0
 paths:
+  /api/v1/admin/hubs:
+    get:
+      operationId: admin_hubs_list
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Hub'
+          description: ''
+    post:
+      operationId: admin_hubs_create
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HubRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/HubRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/HubRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hub'
+          description: ''
+  /api/v1/admin/hubs/{hub_id}:
+    get:
+      operationId: admin_hubs_retrieve
+      parameters:
+      - in: path
+        name: hub_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hub'
+          description: ''
+    patch:
+      operationId: admin_hubs_partial_update
+      parameters:
+      - in: path
+        name: hub_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedHubRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedHubRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedHubRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Hub'
+          description: ''
   /api/v1/admin/invites:
     post:
       operationId: admin_invites_create
@@ -349,6 +440,84 @@ components:
       description: |-
         * `mobile` - mobile
         * `console` - console
+    DayHours:
+      type: object
+      properties:
+        open:
+          type: string
+          format: time
+        close:
+          type: string
+          format: time
+      required:
+      - close
+      - open
+    DayHoursRequest:
+      type: object
+      properties:
+        open:
+          type: string
+          format: time
+        close:
+          type: string
+          format: time
+      required:
+      - close
+      - open
+    Hub:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        name:
+          type: string
+          maxLength: 120
+        address:
+          type: string
+          maxLength: 255
+        location:
+          $ref: '#/components/schemas/LatLng'
+        opening_hours:
+          $ref: '#/components/schemas/OpeningHours'
+        capacity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        active:
+          type: boolean
+      required:
+      - address
+      - id
+      - location
+      - name
+    HubRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        address:
+          type: string
+          minLength: 1
+          maxLength: 255
+        location:
+          $ref: '#/components/schemas/LatLngRequest'
+        opening_hours:
+          $ref: '#/components/schemas/OpeningHoursRequest'
+        capacity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        active:
+          type: boolean
+      required:
+      - address
+      - location
+      - name
     Invite:
       type: object
       properties:
@@ -449,6 +618,38 @@ components:
           minLength: 1
       required:
       - token
+    LatLng:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        lng:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      required:
+      - lat
+      - lng
+    LatLngRequest:
+      type: object
+      properties:
+        lat:
+          type: number
+          format: double
+          maximum: 90
+          minimum: -90
+        lng:
+          type: number
+          format: double
+          maximum: 180
+          minimum: -180
+      required:
+      - lat
+      - lng
     Me:
       type: object
       properties:
@@ -486,6 +687,42 @@ components:
       - phone_verified_at
       - role
       - status
+    OpeningHours:
+      type: object
+      description: One opening period per weekday; a day left out is closed.
+      properties:
+        mon:
+          $ref: '#/components/schemas/DayHours'
+        tue:
+          $ref: '#/components/schemas/DayHours'
+        wed:
+          $ref: '#/components/schemas/DayHours'
+        thu:
+          $ref: '#/components/schemas/DayHours'
+        fri:
+          $ref: '#/components/schemas/DayHours'
+        sat:
+          $ref: '#/components/schemas/DayHours'
+        sun:
+          $ref: '#/components/schemas/DayHours'
+    OpeningHoursRequest:
+      type: object
+      description: One opening period per weekday; a day left out is closed.
+      properties:
+        mon:
+          $ref: '#/components/schemas/DayHoursRequest'
+        tue:
+          $ref: '#/components/schemas/DayHoursRequest'
+        wed:
+          $ref: '#/components/schemas/DayHoursRequest'
+        thu:
+          $ref: '#/components/schemas/DayHoursRequest'
+        fri:
+          $ref: '#/components/schemas/DayHoursRequest'
+        sat:
+          $ref: '#/components/schemas/DayHoursRequest'
+        sun:
+          $ref: '#/components/schemas/DayHoursRequest'
     PasswordResetConfirmRequest:
       type: object
       properties:
@@ -511,6 +748,28 @@ components:
           minLength: 1
       required:
       - email
+    PatchedHubRequest:
+      type: object
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 120
+        address:
+          type: string
+          minLength: 1
+          maxLength: 255
+        location:
+          $ref: '#/components/schemas/LatLngRequest'
+        opening_hours:
+          $ref: '#/components/schemas/OpeningHoursRequest'
+        capacity:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+          nullable: true
+        active:
+          type: boolean
     RefreshRequest:
       type: object
       properties:

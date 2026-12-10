@@ -10,5 +10,6 @@ admin.site.__class__ = OTPAdminSite
 urlpatterns = [
     path("healthz", healthz),
     path("api/v1/", include("apps.accounts.urls")),
+    path("api/v1/", include("apps.hubs.urls")),
     path("admin/", admin.site.urls),
 ]

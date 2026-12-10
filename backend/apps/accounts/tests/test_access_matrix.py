@@ -34,6 +34,10 @@ ACCESS = {
     # Ops and Super; inviting an Admin is further limited to Super (tested in test_invites).
     ("POST", "/api/v1/admin/invites"): frozenset({"admin_ops", "admin_super"}),
     ("DELETE", "/api/v1/admin/invites/<invite_id>"): frozenset({"admin_ops", "admin_super"}),
+    ("GET", "/api/v1/admin/hubs"): frozenset({"admin_ops", "admin_super"}),
+    ("POST", "/api/v1/admin/hubs"): frozenset({"admin_ops", "admin_super"}),
+    ("GET", "/api/v1/admin/hubs/<hub_id>"): frozenset({"admin_ops", "admin_super"}),
+    ("PATCH", "/api/v1/admin/hubs/<hub_id>"): frozenset({"admin_ops", "admin_super"}),
 }
 
 METHODS = ("get", "post", "put", "patch", "delete")
