@@ -6,6 +6,7 @@ Codes are stable strings the apps can branch on. Raise ApiError for business rul
 DRF's own exceptions (validation, auth, throttling) are reshaped here too.
 """
 
+from django.http import Http404
 from rest_framework import status
 from rest_framework.exceptions import APIException, ValidationError
 from rest_framework.views import exception_handler as drf_exception_handler
@@ -43,6 +44,8 @@ def exception_handler(exc, context):
             "message": _first_message(non_field or detail),
             "fields": fields,
         }
+    elif isinstance(exc, Http404):  # get_object_or_404 and generic views' lookups
+        error = {"code": "not_found", "message": "Not found.", "fields": {}}
     else:
         code = getattr(exc, "error_code", None) or (
             exc.get_codes() if isinstance(exc, APIException) else "error"
