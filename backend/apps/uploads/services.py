@@ -10,7 +10,10 @@ import uuid
 from dataclasses import dataclass
 
 from rest_framework import serializers
+from rest_framework.permissions import BasePermission
 
+from apps.accounts.models import AdminProfile
+from apps.accounts.permissions import IsAdmin, IsRiderApplicant
 from config import storage
 
 # What clients may upload. Photos only: the app takes pictures of documents too.
@@ -20,12 +23,23 @@ CONTENT_TYPES = {"image/jpeg": "jpg", "image/png": "png"}
 @dataclass(frozen=True)
 class Purpose:
     prefix: str
+    # Who may upload for this purpose: a DRF permission class.
+    permission: type[BasePermission]
 
 
 # Item photos join this when booking is built.
 PURPOSES = {
-    "rider_document": Purpose(prefix="rider-documents"),
+    # A rider's ID, licence and selfie photos, sent with the application.
+    "rider_document": Purpose(prefix="rider-documents", permission=IsRiderApplicant),
+    # The signed copy of a rider's rate agreement, scanned by the Admin recording it.
+    "rate_agreement": Purpose(
+        prefix="rate-agreements", permission=IsAdmin(AdminProfile.AdminRole.OPS)
+    ),
 }
+
+
+def may_upload(purpose: str, request, view) -> bool:
+    return PURPOSES[purpose].permission().has_permission(request, view)
 
 
 def new_key(purpose: str, user, content_type: str) -> str:

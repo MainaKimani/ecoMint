@@ -56,7 +56,8 @@ ACCESS = {
         for kind in ("categories", "brands", "models", "conditions")
         for method, suffix in (("GET", ""), ("POST", ""), ("GET", "/<pk>"), ("PATCH", "/<pk>"))
     },
-    ("POST", "/api/v1/uploads"): frozenset({"rider", "pending_rider"}),
+    # Further limited by purpose (tested in uploads/tests).
+    ("POST", "/api/v1/uploads"): frozenset({"rider", "pending_rider", "admin_ops", "admin_super"}),
     ("GET", "/api/v1/regions/lookup"): ACTIVE_ACCOUNTS,
     ("POST", "/api/v1/regions/interest"): ACTIVE_ACCOUNTS,
     ("GET", "/api/v1/admin/regions"): frozenset({"admin_ops", "admin_super"}),
@@ -69,6 +70,14 @@ ACCESS = {
     ("GET", "/api/v1/admin/regions/<pk>/collection-days"): frozenset({"admin_ops", "admin_super"}),
     ("POST", "/api/v1/admin/regions/<pk>/collection-days"): frozenset({"admin_ops", "admin_super"}),
     ("PATCH", "/api/v1/admin/collection-days/<pk>"): frozenset({"admin_ops", "admin_super"}),
+    ("GET", "/api/v1/admin/riders/<rider_id>/rate-agreements"): frozenset(
+        {"admin_ops", "admin_super"}
+    ),
+    ("POST", "/api/v1/admin/riders/<rider_id>/rate-agreements"): frozenset(
+        {"admin_ops", "admin_super"}
+    ),
+    ("GET", "/api/v1/admin/rate-agreements/<pk>"): frozenset({"admin_ops", "admin_super"}),
+    ("DELETE", "/api/v1/admin/rate-agreements/<pk>"): frozenset({"admin_ops", "admin_super"}),
     **{
         (method, f"/api/v1/admin/price-lists{suffix}"): frozenset({"admin_ops", "admin_super"})
         for method, suffix in (

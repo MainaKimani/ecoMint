@@ -74,3 +74,15 @@ def test_check_owned_refuses_other_files(monkeypatch, key, uploaded):
 
     with pytest.raises(serializers.ValidationError):
         services.check_owned("rider_document", User(pk=7), key)
+
+
+def test_each_purpose_has_its_own_uploaders(applicant):
+    """A rider applicant may upload documents but not rate agreements."""
+    response = applicant.post(
+        "/api/v1/uploads",
+        {"purpose": "rate_agreement", "content_type": "image/jpeg"},
+        format="json",
+    )
+
+    assert response.status_code == 403
+    assert response.json()["error"]["code"] == "permission_denied"

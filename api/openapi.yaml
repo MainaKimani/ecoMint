@@ -707,6 +707,43 @@ paths:
               schema:
                 $ref: '#/components/schemas/PriceList'
           description: ''
+  /api/v1/admin/rate-agreements/{id}:
+    get:
+      operationId: admin_rate_agreements_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateAgreement'
+          description: ''
+    delete:
+      operationId: admin_rate_agreements_destroy
+      description: Delete the latest agreement before it is used, reopening the one
+        before.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/admin/regions:
     get:
       operationId: admin_regions_list
@@ -1022,6 +1059,64 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApplicationSummary'
+          description: ''
+  /api/v1/admin/riders/{rider_id}/rate-agreements:
+    get:
+      operationId: admin_riders_rate_agreements_list
+      description: 'A rider''s agreements, newest first: the first is in force or
+        upcoming.'
+      parameters:
+      - in: path
+        name: rider_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RateAgreement'
+          description: ''
+    post:
+      operationId: admin_riders_rate_agreements_create
+      description: |-
+        Record a new agreement from today or later; the current one ends the day
+        before. 409 `rider_not_approved` or `starts_too_early`.
+      parameters:
+      - in: path
+        name: rider_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RateAgreementCreateRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/RateAgreementCreateRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/RateAgreementCreateRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RateAgreement'
           description: ''
   /api/v1/admin/schedules/{id}:
     patch:
@@ -1461,9 +1556,7 @@ paths:
   /api/v1/uploads:
     post:
       operationId: uploads_create
-      description: |-
-        Signed upload forms. Rider applicants only for now (their documents); Minters
-        join when item photos are added.
+      description: Signed upload forms.
       tags:
       - uploads
       requestBody:
@@ -2798,9 +2891,97 @@ components:
       - entries
     PurposeEnum:
       enum:
+      - rate_agreement
       - rider_document
       type: string
-      description: '* `rider_document` - rider_document'
+      description: |-
+        * `rate_agreement` - rate_agreement
+        * `rider_document` - rider_document
+    RateAgreement:
+      type: object
+      description: An agreement as Admins see it, with a 5-minute link to the signed
+        copy.
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        rider:
+          type: integer
+          readOnly: true
+        base_kes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+        per_km_kes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+        per_pickup_kes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+          readOnly: true
+        effective_from:
+          type: string
+          format: date
+          readOnly: true
+        effective_to:
+          type: string
+          format: date
+          readOnly: true
+          nullable: true
+        signed_document_url:
+          type: string
+          format: uri
+          readOnly: true
+        created_by:
+          type: string
+          readOnly: true
+        created_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - base_kes
+      - created_at
+      - created_by
+      - effective_from
+      - effective_to
+      - id
+      - per_km_kes
+      - per_pickup_kes
+      - rider
+      - signed_document_url
+    RateAgreementCreateRequest:
+      type: object
+      properties:
+        base_kes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        per_km_kes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        per_pickup_kes:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+        effective_from:
+          type: string
+          format: date
+        signed_document_key:
+          type: string
+          minLength: 1
+          description: From POST /uploads with purpose rate_agreement.
+      required:
+      - base_kes
+      - effective_from
+      - per_km_kes
+      - per_pickup_kes
+      - signed_document_key
     RefreshRequest:
       type: object
       properties:
