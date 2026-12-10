@@ -45,6 +45,18 @@ ACCESS = {
         for kind in ("categories", "brands", "models", "conditions")
         for method, suffix in (("GET", ""), ("POST", ""), ("GET", "/<pk>"), ("PATCH", "/<pk>"))
     },
+    **{
+        (method, f"/api/v1/admin/price-lists{suffix}"): frozenset({"admin_ops", "admin_super"})
+        for method, suffix in (
+            ("GET", ""),
+            ("POST", ""),
+            ("GET", "/<pk>"),
+            ("PATCH", "/<pk>"),
+            ("DELETE", "/<pk>"),
+            ("PUT", "/<pk>/prices"),
+            ("POST", "/<pk>/publish"),
+        )
+    },
 }
 
 METHODS = ("get", "post", "put", "patch", "delete")

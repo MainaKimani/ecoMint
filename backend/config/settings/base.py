@@ -181,6 +181,8 @@ SPECTACULAR_SETTINGS = {
         "UserRoleEnum": "apps.accounts.models.User.Role",
         "InviteRoleEnum": "apps.accounts.models.Invite.Role",
         "AdminRoleEnum": "apps.accounts.models.AdminProfile.AdminRole",
+        "UserStatusEnum": "apps.accounts.models.User.Status",
+        "PriceListStatusEnum": "apps.catalogue.models.PriceList.Status",
     },
 }
 

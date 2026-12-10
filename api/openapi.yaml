@@ -524,6 +524,157 @@ paths:
       responses:
         '204':
           description: No response body
+  /api/v1/admin/price-lists:
+    get:
+      operationId: admin_price_lists_list
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PriceList'
+          description: ''
+    post:
+      operationId: admin_price_lists_create
+      description: Start a draft, copied from the live list.
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListDetail'
+          description: ''
+  /api/v1/admin/price-lists/{id}:
+    get:
+      operationId: admin_price_lists_retrieve
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListDetail'
+          description: ''
+    patch:
+      operationId: admin_price_lists_partial_update
+      description: Change a draft's hub weight tolerance or minimum pickup value.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceListRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceListRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPriceListRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceList'
+          description: ''
+    delete:
+      operationId: admin_price_lists_destroy
+      description: Discard a draft.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
+  /api/v1/admin/price-lists/{id}/prices:
+    put:
+      operationId: admin_price_lists_prices_update
+      description: Replace a draft's whole price sheet.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PriceSheetRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PriceSheetRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PriceSheetRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceListDetail'
+          description: ''
+  /api/v1/admin/price-lists/{id}/publish:
+    post:
+      operationId: admin_price_lists_publish_create
+      description: Make a draft the live list; the list that was live is retired.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PriceList'
+          description: ''
   /api/v1/auth/invites/accept:
     post:
       operationId: auth_invites_accept_create
@@ -837,11 +988,37 @@ components:
           type: boolean
       required:
       - name
+    BulkRate:
+      type: object
+      properties:
+        category:
+          type: integer
+        kes_per_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+      required:
+      - category
+      - kes_per_kg
+    BulkRateRequest:
+      type: object
+      properties:
+        category:
+          type: integer
+        kes_per_kg:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,6}(?:\.\d{0,2})?$
+      required:
+      - category
+      - kes_per_kg
     Catalogue:
       type: object
       description: |-
-        Everything a Minter can choose from, for the app to cache and filter on the
-        device. Only active entries; prices join this when price lists exist.
+        Everything a Minter can choose from and its live prices, for the app to cache and
+        filter on the device. Only active entries. A device model without its own price
+        takes its category's price for that condition. `prices` is null until a first
+        price list is published.
       properties:
         categories:
           type: array
@@ -859,11 +1036,16 @@ components:
           type: array
           items:
             $ref: '#/components/schemas/ConditionGrade'
+        prices:
+          allOf:
+          - $ref: '#/components/schemas/LivePrices'
+          nullable: true
       required:
       - brands
       - categories
       - conditions
       - models
+      - prices
     Category:
       type: object
       properties:
@@ -1276,6 +1458,26 @@ components:
       required:
       - lat
       - lng
+    LivePrices:
+      type: object
+      properties:
+        version:
+          type: integer
+        min_pickup_value_kes:
+          type: integer
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceEntry'
+        bulk_rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkRate'
+      required:
+      - bulk_rates
+      - entries
+      - min_pickup_value_kes
+      - version
     Me:
       type: object
       properties:
@@ -1298,7 +1500,7 @@ components:
           readOnly: true
         status:
           allOf:
-          - $ref: '#/components/schemas/StatusEnum'
+          - $ref: '#/components/schemas/UserStatusEnum'
           readOnly: true
         phone_verified_at:
           type: string
@@ -1463,6 +1665,152 @@ components:
           nullable: true
         active:
           type: boolean
+    PatchedPriceListRequest:
+      type: object
+      properties:
+        hub_weight_tolerance_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,1})?$
+        min_pickup_value_kes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+    PriceEntry:
+      type: object
+      properties:
+        device_model:
+          type: integer
+          nullable: true
+        category:
+          type: integer
+          nullable: true
+        condition:
+          type: integer
+        amount_kes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - amount_kes
+      - condition
+    PriceEntryRequest:
+      type: object
+      properties:
+        device_model:
+          type: integer
+          nullable: true
+        category:
+          type: integer
+          nullable: true
+        condition:
+          type: integer
+        amount_kes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - amount_kes
+      - condition
+    PriceList:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PriceListStatusEnum'
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        hub_weight_tolerance_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,1})?$
+        min_pickup_value_kes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+      required:
+      - id
+      - published_at
+      - status
+      - version
+    PriceListDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        version:
+          type: integer
+          readOnly: true
+        status:
+          allOf:
+          - $ref: '#/components/schemas/PriceListStatusEnum'
+          readOnly: true
+        published_at:
+          type: string
+          format: date-time
+          readOnly: true
+          nullable: true
+        hub_weight_tolerance_pct:
+          type: string
+          format: decimal
+          pattern: ^-?\d{0,2}(?:\.\d{0,1})?$
+        min_pickup_value_kes:
+          type: integer
+          maximum: 2147483647
+          minimum: 0
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceEntry'
+          readOnly: true
+        bulk_rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkRate'
+          readOnly: true
+      required:
+      - bulk_rates
+      - entries
+      - id
+      - published_at
+      - status
+      - version
+    PriceListStatusEnum:
+      enum:
+      - draft
+      - published
+      - retired
+      type: string
+      description: |-
+        * `draft` - Draft
+        * `published` - Published
+        * `retired` - Retired
+    PriceSheetRequest:
+      type: object
+      description: A price list's whole set of prices.
+      properties:
+        entries:
+          type: array
+          items:
+            $ref: '#/components/schemas/PriceEntryRequest'
+        bulk_rates:
+          type: array
+          items:
+            $ref: '#/components/schemas/BulkRateRequest'
+      required:
+      - bulk_rates
+      - entries
     RefreshRequest:
       type: object
       properties:
@@ -1506,18 +1854,6 @@ components:
         challenge:
           type: string
           description: Valid for 5 minutes
-    StatusEnum:
-      enum:
-      - active
-      - pending_approval
-      - suspended
-      - deleted
-      type: string
-      description: |-
-        * `active` - Active
-        * `pending_approval` - Pending Approval
-        * `suspended` - Suspended
-        * `deleted` - Deleted
     TokenPair:
       type: object
       properties:
@@ -1571,6 +1907,18 @@ components:
         * `rider` - Rider
         * `hub_agent` - Hub Agent
         * `admin` - Admin
+    UserStatusEnum:
+      enum:
+      - active
+      - pending_approval
+      - suspended
+      - deleted
+      type: string
+      description: |-
+        * `active` - Active
+        * `pending_approval` - Pending Approval
+        * `suspended` - Suspended
+        * `deleted` - Deleted
   securitySchemes:
     jwtAuth:
       type: http

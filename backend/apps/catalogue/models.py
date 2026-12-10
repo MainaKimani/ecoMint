@@ -82,3 +82,89 @@ class ConditionGrade(models.Model):
 
     def __str__(self):
         return self.name
+
+
+class PriceList(models.Model):
+    """A full set of prices. Admins edit one draft at a time and publish it; publishing
+    retires the list that was live, so at most one is live. Published and retired lists
+    never change: a booked pickup keeps the list it was booked on."""
+
+    class Status(models.TextChoices):
+        DRAFT = "draft"
+        PUBLISHED = "published"
+        RETIRED = "retired"
+
+    version = models.PositiveIntegerField(unique=True)
+    status = models.CharField(max_length=9, choices=Status.choices, default=Status.DRAFT)
+    published_at = models.DateTimeField(null=True, blank=True)
+    # A hub weight further than this from the rider's is flagged (with a 50 g floor).
+    hub_weight_tolerance_pct = models.DecimalField(max_digits=3, decimal_places=1, default=5)
+    # 0 means no minimum.
+    min_pickup_value_kes = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-version"]
+        constraints = [
+            models.UniqueConstraint(
+                fields=["status"],
+                condition=models.Q(status="published"),
+                name="price_list_one_published",
+            ),
+            models.UniqueConstraint(
+                fields=["status"], condition=models.Q(status="draft"), name="price_list_one_draft"
+            ),
+        ]
+
+    def __str__(self):
+        return f"v{self.version} ({self.status})"
+
+
+class PriceEntry(models.Model):
+    """The amount for a priced item in a condition. Set for a device model, or for a
+    whole category as the fallback for models without their own price."""
+
+    price_list = models.ForeignKey(PriceList, on_delete=models.CASCADE, related_name="entries")
+    device_model = models.ForeignKey(DeviceModel, on_delete=models.PROTECT, null=True, blank=True)
+    category = models.ForeignKey(Category, on_delete=models.PROTECT, null=True, blank=True)
+    condition = models.ForeignKey(ConditionGrade, on_delete=models.PROTECT)
+    amount_kes = models.PositiveIntegerField()
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=models.Q(device_model__isnull=True) ^ models.Q(category__isnull=True),
+                name="price_entry_model_or_category",
+            ),
+            models.UniqueConstraint(
+                fields=["price_list", "device_model", "condition"],
+                condition=models.Q(device_model__isnull=False),
+                name="price_entry_unique_model",
+            ),
+            models.UniqueConstraint(
+                fields=["price_list", "category", "condition"],
+                condition=models.Q(category__isnull=False),
+                name="price_entry_unique_category",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.device_model or self.category} / {self.condition}: KES {self.amount_kes}"
+
+
+class BulkRate(models.Model):
+    """KES per kg for a bulk category. Bulk items are paid on the rider's weight; before
+    that the app shows a range from the Minter's weight guess."""
+
+    price_list = models.ForeignKey(PriceList, on_delete=models.CASCADE, related_name="bulk_rates")
+    category = models.ForeignKey(Category, on_delete=models.PROTECT)
+    kes_per_kg = models.DecimalField(max_digits=8, decimal_places=2)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(
+                fields=["price_list", "category"], name="bulk_rate_unique_category"
+            )
+        ]
+
+    def __str__(self):
+        return f"{self.category}: KES {self.kes_per_kg}/kg"

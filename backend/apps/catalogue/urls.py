@@ -12,4 +12,8 @@ urlpatterns = [
     path("admin/catalogue/models/<int:pk>", views.AdminDeviceModelDetail.as_view()),
     path("admin/catalogue/conditions", views.AdminConditionList.as_view()),
     path("admin/catalogue/conditions/<int:pk>", views.AdminConditionDetail.as_view()),
+    path("admin/price-lists", views.AdminPriceListList.as_view()),
+    path("admin/price-lists/<int:pk>", views.AdminPriceListDetail.as_view()),
+    path("admin/price-lists/<int:pk>/prices", views.AdminPriceListPrices.as_view()),
+    path("admin/price-lists/<int:pk>/publish", views.AdminPriceListPublish.as_view()),
 ]
