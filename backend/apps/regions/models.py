@@ -125,3 +125,31 @@ class CollectionDay(models.Model):
 
     def __str__(self):
         return f"{self.region} {self.date} ({self.status})"
+
+
+class RegionRider(models.Model):
+    """A rider assigned to collect in a region. A rider may cover several regions, and
+    a region may have several riders (Admins split a busy day between them). The
+    primary rider gets the region's trip by default."""
+
+    region = models.ForeignKey(Region, on_delete=models.CASCADE, related_name="rider_links")
+    rider = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="region_links"
+    )
+    is_primary = models.BooleanField(default=False)
+    assigned_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["region", "-is_primary", "assigned_at"]
+        constraints = [
+            models.UniqueConstraint(fields=["region", "rider"], name="region_rider_once"),
+            # At most one primary per region, enforced by the database.
+            models.UniqueConstraint(
+                fields=["region"],
+                condition=models.Q(is_primary=True),
+                name="region_one_primary_rider",
+            ),
+        ]
+
+    def __str__(self):
+        return f"{self.rider} in {self.region}{' (primary)' if self.is_primary else ''}"

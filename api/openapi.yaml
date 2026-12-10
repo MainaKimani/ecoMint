@@ -897,6 +897,121 @@ paths:
               schema:
                 $ref: '#/components/schemas/CollectionDay'
           description: ''
+  /api/v1/admin/regions/{id}/riders:
+    get:
+      operationId: admin_regions_riders_list
+      description: The riders who collect in a region, primary first.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RegionRider'
+          description: ''
+    post:
+      operationId: admin_regions_riders_create
+      description: |-
+        Assign an approved rider. Making them primary takes it from the current
+        primary. 409 `rider_not_approved` or `already_assigned`.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AssignRiderRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/AssignRiderRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/AssignRiderRequest'
+        required: true
+      security:
+      - jwtAuth: []
+      responses:
+        '201':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegionRider'
+          description: ''
+  /api/v1/admin/regions/{id}/riders/{rider_id}:
+    patch:
+      operationId: admin_regions_riders_partial_update
+      description: Make this rider the region's primary, or stop them being primary.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: rider_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PatchedPrimaryRequest'
+          application/x-www-form-urlencoded:
+            schema:
+              $ref: '#/components/schemas/PatchedPrimaryRequest'
+          multipart/form-data:
+            schema:
+              $ref: '#/components/schemas/PatchedPrimaryRequest'
+      security:
+      - jwtAuth: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RegionRider'
+          description: ''
+    delete:
+      operationId: admin_regions_riders_destroy
+      description: Take the rider off this region.
+      parameters:
+      - in: path
+        name: id
+        schema:
+          type: integer
+        required: true
+      - in: path
+        name: rider_id
+        schema:
+          type: integer
+        required: true
+      tags:
+      - admin
+      security:
+      - jwtAuth: []
+      responses:
+        '204':
+          description: No response body
   /api/v1/admin/regions/{id}/schedules:
     get:
       operationId: admin_regions_schedules_list
@@ -1747,6 +1862,17 @@ components:
       required:
       - email
       - location
+    AssignRiderRequest:
+      type: object
+      properties:
+        rider:
+          type: integer
+          description: The rider's user id.
+        is_primary:
+          type: boolean
+          default: false
+      required:
+      - rider
     BlankEnum:
       enum:
       - ''
@@ -2723,6 +2849,11 @@ components:
           type: integer
           maximum: 2147483647
           minimum: 0
+    PatchedPrimaryRequest:
+      type: object
+      properties:
+        is_primary:
+          type: boolean
     PatchedRegionRequest:
       type: object
       properties:
@@ -3025,6 +3156,32 @@ components:
       - boundary
       - hub
       - name
+    RegionRider:
+      type: object
+      description: A rider in a region, as listed for Admins.
+      properties:
+        rider:
+          type: integer
+          readOnly: true
+        rider_name:
+          type: string
+          readOnly: true
+        rider_phone:
+          type: string
+          readOnly: true
+        is_primary:
+          type: boolean
+          readOnly: true
+        assigned_at:
+          type: string
+          format: date-time
+          readOnly: true
+      required:
+      - assigned_at
+      - is_primary
+      - rider
+      - rider_name
+      - rider_phone
     RejectRequest:
       type: object
       properties:

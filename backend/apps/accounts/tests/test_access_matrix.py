@@ -70,6 +70,14 @@ ACCESS = {
     ("GET", "/api/v1/admin/regions/<pk>/collection-days"): frozenset({"admin_ops", "admin_super"}),
     ("POST", "/api/v1/admin/regions/<pk>/collection-days"): frozenset({"admin_ops", "admin_super"}),
     ("PATCH", "/api/v1/admin/collection-days/<pk>"): frozenset({"admin_ops", "admin_super"}),
+    ("GET", "/api/v1/admin/regions/<pk>/riders"): frozenset({"admin_ops", "admin_super"}),
+    ("POST", "/api/v1/admin/regions/<pk>/riders"): frozenset({"admin_ops", "admin_super"}),
+    ("PATCH", "/api/v1/admin/regions/<pk>/riders/<rider_id>"): frozenset(
+        {"admin_ops", "admin_super"}
+    ),
+    ("DELETE", "/api/v1/admin/regions/<pk>/riders/<rider_id>"): frozenset(
+        {"admin_ops", "admin_super"}
+    ),
     ("GET", "/api/v1/admin/riders/<rider_id>/rate-agreements"): frozenset(
         {"admin_ops", "admin_super"}
     ),

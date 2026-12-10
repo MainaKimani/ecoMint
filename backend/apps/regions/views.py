@@ -9,9 +9,9 @@ from apps.accounts.models import AdminProfile
 from apps.accounts.permissions import IsAdmin
 from config.api import ApiError
 
-from . import schedules, services
+from . import riders, schedules, services
 from . import serializers as s
-from .models import CollectionDay, CollectionSchedule, Region
+from .models import CollectionDay, CollectionSchedule, Region, RegionRider
 
 # Drawing regions and linking them to hubs is an operations job: Ops and Super admins.
 ManagesRegions = IsAdmin(AdminProfile.AdminRole.OPS)
@@ -157,3 +157,61 @@ class AdminCollectionDayDetail(APIView):
         data.is_valid(raise_exception=True)
         day = schedules.set_day_status(day, data.validated_data["status"], request.user, request)
         return Response(s.CollectionDaySerializer(day).data)
+
+
+class AdminRegionRiders(APIView):
+    """The riders who collect in a region, primary first."""
+
+    permission_classes = [ManagesRegions]
+
+    @extend_schema(responses=s.RegionRiderSerializer(many=True))
+    def get(self, request, pk: int):
+        region = _get(Region, pk, "Region")
+        links = region.rider_links.select_related("rider")
+        return Response(s.RegionRiderSerializer(links, many=True).data)
+
+    @extend_schema(request=s.AssignRiderSerializer, responses={201: s.RegionRiderSerializer})
+    def post(self, request, pk: int):
+        """Assign an approved rider. Making them primary takes it from the current
+        primary. 409 `rider_not_approved` or `already_assigned`."""
+        region = _get(Region, pk, "Region")
+        data = s.AssignRiderSerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        link = riders.assign(
+            region,
+            data.validated_data["rider"],
+            data.validated_data["is_primary"],
+            request.user,
+            request,
+        )
+        return Response(s.RegionRiderSerializer(link).data, status=status.HTTP_201_CREATED)
+
+
+class AdminRegionRiderDetail(APIView):
+    permission_classes = [ManagesRegions]
+
+    def _link(self, pk: int, rider_id: int) -> RegionRider:
+        link = (
+            RegionRider.objects.select_related("rider", "region")
+            .filter(region_id=pk, rider_id=rider_id)
+            .first()
+        )
+        if link is None:
+            raise ApiError("not_found", "This rider isn't assigned to this region.", 404)
+        return link
+
+    @extend_schema(request=s.PrimarySerializer, responses=s.RegionRiderSerializer)
+    def patch(self, request, pk: int, rider_id: int):
+        """Make this rider the region's primary, or stop them being primary."""
+        data = s.PrimarySerializer(data=request.data)
+        data.is_valid(raise_exception=True)
+        link = riders.set_primary(
+            self._link(pk, rider_id), data.validated_data["is_primary"], request.user, request
+        )
+        return Response(s.RegionRiderSerializer(link).data)
+
+    @extend_schema(responses={204: None})
+    def delete(self, request, pk: int, rider_id: int):
+        """Take the rider off this region."""
+        riders.unassign(self._link(pk, rider_id), request.user, request)
+        return Response(status=status.HTTP_204_NO_CONTENT)

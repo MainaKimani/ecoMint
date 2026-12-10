@@ -10,7 +10,7 @@ from rest_framework import serializers
 from apps.hubs.models import Hub
 from apps.hubs.serializers import LatLngField
 
-from .models import CollectionDay, CollectionSchedule, Region
+from .models import CollectionDay, CollectionSchedule, Region, RegionRider
 from .schedules import LOCAL, bookable_days
 
 
@@ -160,3 +160,25 @@ class LookupSerializer(serializers.Serializer):
         region = lookup["region"]
         days = bookable_days(region) if region is not None else []
         return CollectionDaySerializer(days, many=True).data
+
+
+class RegionRiderSerializer(serializers.ModelSerializer):
+    """A rider in a region, as listed for Admins."""
+
+    rider = serializers.IntegerField(source="rider_id", read_only=True)
+    rider_name = serializers.CharField(source="rider.name", read_only=True)
+    rider_phone = serializers.CharField(source="rider.phone", read_only=True)
+
+    class Meta:
+        model = RegionRider
+        fields = ["rider", "rider_name", "rider_phone", "is_primary", "assigned_at"]
+        read_only_fields = fields
+
+
+class AssignRiderSerializer(serializers.Serializer):
+    rider = serializers.IntegerField(help_text="The rider's user id.")
+    is_primary = serializers.BooleanField(default=False)
+
+
+class PrimarySerializer(serializers.Serializer):
+    is_primary = serializers.BooleanField()
