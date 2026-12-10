@@ -3,6 +3,8 @@
 Storage isn't needed: "was the document uploaded" is answered by a stand-in, and
 download links are signed locally."""
 
+import hashlib
+
 import pytest
 from django.db import connection
 from rest_framework.test import APIClient
@@ -10,6 +12,7 @@ from rest_framework.test import APIClient
 from apps.accounts.models import AdminProfile, RiderProfile, User
 from apps.audit.models import AuditLog
 from apps.uploads import services as uploads
+from config.encryption import blind_index
 
 from .conftest import access_token
 
@@ -273,3 +276,57 @@ def test_only_submitted_applications_can_be_decided(ops, applicant):
 
     assert again.json()["error"]["code"] == "not_under_review"
     assert reject.status_code == 409
+
+
+# --- one rider account per national ID ------------------------------------------
+
+
+@pytest.fixture
+def second_applicant():
+    user = User.objects.create_user(
+        "twin@example.com", "pw", name="Twin", role="rider", status="pending_approval"
+    )
+    return client_for(user)
+
+
+def test_a_national_id_can_be_used_by_one_rider_account_only(applicant, second_applicant):
+    submit(applicant)
+
+    response = submit(second_applicant)  # same ID number, another account
+
+    assert response.status_code == 409
+    assert response.json()["error"]["code"] == "national_id_in_use"
+    # Nothing says which account holds it.
+    assert "otieno" not in response.json()["error"]["message"].lower()
+    assert not RiderProfile.objects.filter(pk=second_applicant.user.pk).exists()
+
+
+def test_resubmitting_keeps_your_own_id_number(ops, applicant):
+    submit(applicant)
+    ops.post(
+        f"/api/v1/admin/rider-applications/{applicant.user.pk}/reject",
+        {"reason": "Blurred photo."},
+        format="json",
+    )
+
+    assert submit(applicant).status_code == 200
+
+
+def test_id_number_is_stored_only_as_a_keyed_hash_besides_the_ciphertext(applicant, settings):
+    submit(applicant)
+    profile = RiderProfile.objects.get(pk=applicant.user.pk)
+
+    assert profile.national_id_hash == blind_index("12345678")
+    # A plain hash would let anyone try all 8-digit numbers; the key prevents that.
+    assert profile.national_id_hash != hashlib.sha256(b"12345678").hexdigest()
+
+
+def test_admin_finds_a_rider_by_national_id(ops, applicant, second_applicant):
+    submit(applicant)
+    submit(second_applicant, national_id_number="87654321")
+
+    found = ops.get("/api/v1/admin/rider-applications", {"national_id": "87654321"}).json()
+    none = ops.get("/api/v1/admin/rider-applications", {"national_id": "11111111"}).json()
+
+    assert [a["id"] for a in found] == [second_applicant.user.pk]
+    assert none == []

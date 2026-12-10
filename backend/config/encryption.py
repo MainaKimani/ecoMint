@@ -14,9 +14,15 @@ Make a key with:
     python -c "from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())"
 
 Encrypted fields can't be searched or filtered by value: every encryption of the same
-value differs, which is what stops anyone matching ciphertexts against guesses.
+value differs, which is what stops anyone matching ciphertexts against guesses. Where a
+value must be matched (spotting a national ID used twice, an Admin searching by ID),
+store blind_index(value) next to it: a keyed hash that is the same for the same value.
+Its key, FIELD_HASH_KEY, is separate from the encryption keys and must stay fixed:
+changing it means recomputing every stored hash.
 """
 
+import hashlib
+import hmac
 from functools import cache
 
 from cryptography.fernet import Fernet, InvalidToken, MultiFernet
@@ -45,6 +51,14 @@ def decrypt(token: str) -> str:
         raise ImproperlyConfigured(
             "An encrypted value can't be read with the configured FIELD_ENCRYPTION_KEYS"
         ) from exc
+
+
+def blind_index(value: str) -> str:
+    """HMAC-SHA256 of `value`, hex. Equal values give equal hashes, so it can be
+    indexed and matched; without FIELD_HASH_KEY nobody can test guesses against it
+    (a plain hash of an 8-digit ID number would fall to trying all 100 million)."""
+    key = settings.FIELD_HASH_KEY.encode()
+    return hmac.new(key, value.encode(), hashlib.sha256).hexdigest()
 
 
 class EncryptedTextField(models.TextField):

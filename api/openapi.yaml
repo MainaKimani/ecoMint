@@ -922,6 +922,11 @@ paths:
       description: Oldest first, so the queue is worked in order.
       parameters:
       - in: query
+        name: national_id
+        schema:
+          type: string
+        description: Find the rider with this national ID number (exact match).
+      - in: query
         name: status
         schema:
           type: string

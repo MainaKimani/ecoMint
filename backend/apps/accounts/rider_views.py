@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 
 from config import ratelimit
 from config.api import ApiError
+from config.encryption import blind_index
 from config.net import client_ip
 
 from . import rider_serializers as s
@@ -74,7 +75,11 @@ class AdminApplicationList(APIView):
                 "status",
                 enum=RiderProfile.Status.values,
                 description="Only applications in this state, e.g. submitted for the queue.",
-            )
+            ),
+            OpenApiParameter(
+                "national_id",
+                description="Find the rider with this national ID number (exact match).",
+            ),
         ],
         responses=s.ApplicationSummarySerializer(many=True),
     )
@@ -86,6 +91,11 @@ class AdminApplicationList(APIView):
             if wanted not in RiderProfile.Status.values:
                 raise ApiError("invalid", f"Unknown status {wanted!r}.")
             profiles = profiles.filter(status=wanted)
+        national_id = request.query_params.get("national_id", "").strip()
+        if national_id:
+            # ID numbers are encrypted, so match on their keyed hash. Exact only:
+            # partial or "starts with" searches can't work on a hash.
+            profiles = profiles.filter(national_id_hash=blind_index(national_id))
         return Response(s.ApplicationSummarySerializer(profiles, many=True).data)
 
 

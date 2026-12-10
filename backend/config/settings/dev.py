@@ -8,6 +8,7 @@ os.environ.setdefault("POSTGRES_PASSWORD", "ecomint")
 os.environ.setdefault("EMAIL_BACKEND", "django.core.mail.backends.console.EmailBackend")
 # A throwaway key for local data only. Production keys come from the VPS env file.
 os.environ.setdefault("FIELD_ENCRYPTION_KEYS", "p4ASJaSfbP5vINnKJMvLssEIDmm8nCqvvWgHa-_84Og=")
+os.environ.setdefault("FIELD_HASH_KEY", "1o2e2_3Tut3FTzly9_hCDywWwwipmXRAMoum-kwqL74")
 # The local MinIO from compose.yaml. The API reaches it as `minio`; phones and browsers
 # on this machine reach it on localhost (set S3_PUBLIC_URL to your LAN IP for a phone).
 os.environ.setdefault("S3_ENDPOINT_URL", "http://minio:9000")

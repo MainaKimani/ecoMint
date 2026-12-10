@@ -191,6 +191,8 @@ SPECTACULAR_SETTINGS = {
 
 # Field-level encryption keys for personal identifiers; see config/encryption.py.
 FIELD_ENCRYPTION_KEYS = env("FIELD_ENCRYPTION_KEYS")
+# Key for blind indexes (matching encrypted values). Never change it once data exists.
+FIELD_HASH_KEY = env("FIELD_HASH_KEY")
 
 # File storage: MinIO, through the S3 API. One private bucket; nothing in it is public.
 # Files are reached only through short-lived presigned URLs (config/storage.py).

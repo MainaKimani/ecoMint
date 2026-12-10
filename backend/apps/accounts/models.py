@@ -4,7 +4,7 @@ from django.db import models
 from django.db.models.functions import Lower
 from django.utils import timezone
 
-from config.encryption import EncryptedTextField
+from config.encryption import EncryptedTextField, blind_index
 
 # E.164, e.g. +254712345678. Phones are not unique: a household may share one.
 phone_validator = RegexValidator(
@@ -210,6 +210,9 @@ class RiderProfile(models.Model):
     # Trip pay goes here. Often the account phone, but not necessarily.
     mpesa_phone = models.CharField(max_length=16, validators=[phone_validator])
     national_id_number = EncryptedTextField()
+    # Keyed hash of the ID number: one rider account per national ID, and how Admins
+    # search by ID number. Kept in step by save().
+    national_id_hash = models.CharField(max_length=64, unique=True, editable=False)
     licence_number = EncryptedTextField()
     kra_pin = EncryptedTextField(blank=True)  # optional at first
 
@@ -241,3 +244,9 @@ class RiderProfile(models.Model):
 
     def __str__(self):
         return f"Rider {self.user} ({self.status})"
+
+    def save(self, *args, **kwargs):
+        self.national_id_hash = blind_index(self.national_id_number)
+        if kwargs.get("update_fields") is not None:
+            kwargs["update_fields"] = {*kwargs["update_fields"], "national_id_hash"}
+        super().save(*args, **kwargs)

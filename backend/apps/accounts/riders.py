@@ -69,7 +69,8 @@ def sign_up(email: str, password: str, name: str, phone: str, request=None) -> U
 def submit(user: User, fields: dict, request=None) -> RiderProfile:
     """Saves an application for review: the first one, or a corrected one after a
     rejection. Refused while one is under review or once approved, so a rider can't
-    change details under an Admin who is checking them."""
+    change details under an Admin who is checking them, and refused when another rider
+    account already has this national ID number (one account per person)."""
     now = timezone.now()
     profile = RiderProfile.objects.select_for_update().filter(user=user).first()
     if profile is not None and profile.status == RiderProfile.Status.SUBMITTED:
@@ -87,7 +88,20 @@ def submit(user: User, fields: dict, request=None) -> RiderProfile:
         "reviewed_at": None,
         "rejection_reason": "",
     }
-    profile, created = RiderProfile.objects.update_or_create(user=user, defaults=values)
+    try:
+        # Savepoint: a duplicate ID number is caught here, not left to break the request.
+        with transaction.atomic():
+            profile, created = RiderProfile.objects.update_or_create(user=user, defaults=values)
+    except IntegrityError:
+        # The only unique column a rider controls is the national ID hash: another
+        # rider account already uses this ID number. Refused even if two submit at the
+        # same moment, since the database enforces it. Which account isn't said.
+        raise ApiError(
+            "national_id_in_use",
+            "This ID number is already registered to another rider account. "
+            "Contact EcoMint if it is yours.",
+            409,
+        ) from None
     audit.record(
         "rider_application.submitted" if created else "rider_application.resubmitted",
         profile,
